@@ -1,0 +1,1637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Tribunal — Escape Room</title>
+<script src="https://cdn.jsdelivr.net/npm/gun/gun.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<style>
+:root {
+  --dark: #0d0d1a;
+  --panel: #12122a;
+  --border: #2a2a5a;
+  --accent: #4f8ef7;
+  --accent2: #a259ff;
+  --warn: #f7a24f;
+  --danger: #f74f4f;
+  --success: #4ff7a2;
+  --text: #e8e8ff;
+  --muted: #7878aa;
+  --card: #1a1a3a;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--dark);
+  color: var(--text);
+  font-family: 'Courier New', monospace;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+.screen { display: none; min-height: 100vh; flex-direction: column; }
+.screen.active { display: flex; }
+
+/* HEADER */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 24px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  position: relative;
+  flex-shrink: 0;
+}
+.header-logo { font-size: 1.1rem; font-weight: bold; color: var(--accent); letter-spacing: 2px; }
+.header-mode { font-size: 0.7rem; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; }
+.header-back {
+  background: none; border: 1px solid var(--border); color: var(--muted);
+  font-family: 'Courier New', monospace; font-size: 0.85rem;
+  padding: 6px 14px; cursor: pointer; border-radius: 4px;
+}
+.header-back:hover { border-color: var(--accent); color: var(--accent); }
+.progress-bar-wrap { position: absolute; bottom: 0; left: 0; right: 0; height: 3px; background: var(--border); }
+.progress-bar-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); transition: width 0.5s; }
+
+/* HOME */
+.home-content { max-width: 900px; margin: 0 auto; padding: 40px 24px; width: 100%; }
+.home-title { font-size: 2.2rem; text-align: center; margin-bottom: 8px; letter-spacing: 1px; }
+.home-subtitle { text-align: center; color: var(--muted); margin-bottom: 32px; font-size: 0.9rem; }
+.instructions-box {
+  border: 1px dashed var(--border); border-radius: 8px;
+  padding: 20px 24px; margin-bottom: 28px; background: var(--card);
+}
+.instructions-box h3 { color: var(--accent); font-size: 0.8rem; letter-spacing: 2px; margin-bottom: 12px; text-transform: uppercase; }
+.instructions-box p, .instructions-box li { font-size: 0.85rem; color: var(--muted); line-height: 1.7; }
+.instructions-box ol { padding-left: 20px; }
+.instructions-box li { margin-bottom: 4px; }
+.btn-join-student {
+  display: block; width: 100%; max-width: 380px; margin: 0 auto 32px;
+  padding: 16px 24px; font-family: 'Courier New', monospace; font-size: 1rem;
+  font-weight: bold; letter-spacing: 1px; background: transparent;
+  border: 2px solid var(--accent2); color: var(--accent2);
+  border-radius: 8px; cursor: pointer; transition: all 0.2s;
+}
+.btn-join-student:hover { background: var(--accent2); color: var(--dark); }
+.section-label { text-align: center; font-size: 0.75rem; letter-spacing: 3px; color: var(--muted); text-transform: uppercase; margin-bottom: 16px; }
+.adventure-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-bottom: 24px; }
+.adventure-card {
+  background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+  padding: 20px; cursor: pointer; transition: all 0.2s; position: relative; overflow: hidden;
+}
+.adventure-card:hover { transform: translateY(-2px); box-shadow: 0 8px 32px rgba(0,0,0,0.4); }
+.adventure-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; }
+.adventure-card[data-adv="0"]::before { background: #4f8ef7; }
+.adventure-card[data-adv="1"]::before { background: #a259ff; }
+.adventure-card[data-adv="2"]::before { background: #f7a24f; }
+.adventure-card .adv-role { font-size: 0.7rem; letter-spacing: 2px; color: var(--muted); text-transform: uppercase; margin-bottom: 8px; }
+.adventure-card .adv-title { font-size: 1.1rem; font-weight: bold; margin-bottom: 6px; }
+.adventure-card[data-adv="0"] .adv-title { color: #4f8ef7; }
+.adventure-card[data-adv="1"] .adv-title { color: #a259ff; }
+.adventure-card[data-adv="2"] .adv-title { color: #f7a24f; }
+.adventure-card .adv-char { font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; }
+.adventure-card .adv-case { font-size: 0.75rem; color: var(--muted); font-style: italic; }
+.adventure-card .adv-scenes { font-size: 0.75rem; color: var(--muted); margin-top: 8px; }
+.adventure-card .adv-emoji { font-size: 2rem; margin-bottom: 10px; display: block; }
+.btn-debrief {
+  display: block; width: 100%; max-width: 320px; margin: 0 auto;
+  padding: 14px 24px; font-family: 'Courier New', monospace; font-size: 0.9rem;
+  background: transparent; border: 1px solid var(--border); color: var(--muted);
+  border-radius: 8px; cursor: pointer; transition: all 0.2s;
+}
+.btn-debrief:hover { border-color: var(--accent); color: var(--accent); }
+
+/* STUDENT SCREENS */
+.student-content { max-width: 480px; margin: 0 auto; padding: 40px 24px; width: 100%; display: flex; flex-direction: column; align-items: center; flex: 1; }
+.stu-heading { font-size: 1.5rem; margin-bottom: 8px; text-align: center; letter-spacing: 1px; }
+.stu-sub { color: var(--muted); font-size: 0.8rem; text-align: center; margin-bottom: 32px; line-height: 1.6; }
+.code-input {
+  width: 100%; padding: 20px; font-family: 'Courier New', monospace; font-size: 2rem;
+  letter-spacing: 8px; text-align: center; text-transform: uppercase;
+  background: var(--card); border: 2px solid var(--border); border-radius: 8px;
+  color: var(--text); outline: none; margin-bottom: 16px;
+}
+.code-input:focus { border-color: var(--accent); }
+.btn-primary {
+  width: 100%; padding: 18px; font-family: 'Courier New', monospace; font-size: 1.1rem;
+  font-weight: bold; letter-spacing: 2px; background: var(--accent);
+  border: none; border-radius: 8px; color: var(--dark); cursor: pointer; transition: opacity 0.2s;
+}
+.btn-primary:hover { opacity: 0.85; }
+.btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+.error-msg { color: var(--danger); font-size: 0.8rem; text-align: center; margin-top: 8px; min-height: 20px; }
+
+/* LOBBY */
+.lobby-content { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px 24px; text-align: center; }
+.pulse-dot { width: 16px; height: 16px; background: var(--success); border-radius: 50%; margin: 0 auto 24px; animation: pulse 1.5s infinite; }
+@keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.4; transform: scale(1.3); } }
+.lobby-room-code { font-size: 1.8rem; color: var(--success); letter-spacing: 6px; margin-top: 16px; font-weight: bold; }
+.lobby-adv-title { margin-top: 24px; font-size: 0.9rem; color: var(--muted); max-width: 300px; }
+
+/* VOTE */
+.vote-content { max-width: 480px; margin: 0 auto; padding: 24px; width: 100%; flex: 1; }
+.scene-label { font-size: 0.75rem; letter-spacing: 2px; color: var(--muted); text-transform: uppercase; margin-bottom: 8px; }
+.scene-title { font-size: 1.3rem; margin-bottom: 16px; font-weight: bold; }
+.scene-narrative { font-size: 0.85rem; color: var(--muted); line-height: 1.7; margin-bottom: 20px; }
+.scene-question { font-size: 0.95rem; font-weight: bold; margin-bottom: 20px; line-height: 1.5; color: var(--text); }
+.vote-btn {
+  display: flex; align-items: flex-start; gap: 14px; width: 100%;
+  padding: 16px 18px; margin-bottom: 12px; font-family: 'Courier New', monospace;
+  font-size: 0.9rem; text-align: left; background: var(--card);
+  border: 1px solid var(--border); border-radius: 8px; color: var(--text);
+  cursor: pointer; transition: all 0.2s; min-height: 56px; line-height: 1.4;
+}
+.vote-btn:hover:not(:disabled) { border-color: var(--accent); background: rgba(79,142,247,0.08); }
+.vote-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.vote-btn.selected { border-color: var(--accent); background: rgba(79,142,247,0.15); }
+.vote-letter {
+  min-width: 28px; height: 28px; background: var(--border); border-radius: 4px;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: bold; font-size: 0.85rem; flex-shrink: 0;
+}
+.vote-btn.selected .vote-letter { background: var(--accent); color: var(--dark); }
+
+/* VOTED */
+.voted-content { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px 24px; text-align: center; }
+.big-check { font-size: 4rem; color: var(--success); margin-bottom: 16px; }
+.voted-choice { margin-top: 24px; padding: 14px 24px; background: var(--card); border: 1px solid var(--accent); border-radius: 8px; font-size: 0.9rem; }
+
+/* STU RESULT */
+.stu-result-content { max-width: 480px; margin: 0 auto; padding: 24px; width: 100%; flex: 1; }
+.result-winner { padding: 14px; border-radius: 8px; background: rgba(79,247,162,0.1); border: 1px solid var(--success); margin-bottom: 16px; font-size: 0.9rem; }
+.reveal-box { background: rgba(247,162,79,0.08); border: 1px solid var(--warn); border-radius: 8px; padding: 16px; margin-bottom: 16px; font-size: 0.8rem; line-height: 1.6; color: var(--text); }
+.reveal-box h4 { color: var(--warn); margin-bottom: 8px; font-size: 0.75rem; letter-spacing: 2px; }
+.discussion-box { background: rgba(79,247,162,0.05); border: 1px solid var(--success); border-radius: 8px; padding: 16px; margin-bottom: 16px; font-size: 0.8rem; line-height: 1.6; color: var(--text); display: none; }
+.discussion-box h4 { color: var(--success); margin-bottom: 8px; font-size: 0.75rem; letter-spacing: 2px; }
+
+/* FAC GAME */
+.fac-game-layout { display: grid; grid-template-columns: 60fr 40fr; gap: 0; flex: 1; min-height: 0; overflow: hidden; }
+@media (max-width: 768px) { .fac-game-layout { grid-template-columns: 1fr; overflow: visible; } }
+.fac-narrative { padding: 28px; overflow-y: auto; border-right: 1px solid var(--border); }
+.fac-sidebar { padding: 20px; overflow-y: auto; background: var(--panel); }
+@media (min-width: 769px) { .fac-sidebar { position: sticky; top: 0; max-height: calc(100vh - 60px); } }
+
+.char-banner { display: flex; align-items: center; gap: 14px; padding: 14px 18px; background: var(--card); border-radius: 8px; margin-bottom: 20px; border: 1px solid var(--border); }
+.char-avatar { font-size: 2.2rem; flex-shrink: 0; }
+.char-name { font-size: 1rem; font-weight: bold; margin-bottom: 2px; }
+.char-role { font-size: 0.75rem; color: var(--muted); }
+.fac-scene-label { font-size: 0.7rem; letter-spacing: 2px; color: var(--muted); text-transform: uppercase; margin-bottom: 6px; }
+.fac-scene-title { font-size: 1.4rem; font-weight: bold; margin-bottom: 16px; }
+.fac-narrative-text { font-size: 0.9rem; line-height: 1.8; color: var(--muted); margin-bottom: 20px; border-left: 3px solid var(--border); padding-left: 16px; }
+.fac-question { font-size: 1rem; font-weight: bold; margin-bottom: 16px; line-height: 1.5; }
+.fac-options { list-style: none; margin-bottom: 20px; }
+.fac-option { display: flex; gap: 12px; padding: 12px 14px; margin-bottom: 8px; background: var(--card); border: 1px solid var(--border); border-radius: 6px; font-size: 0.85rem; line-height: 1.4; }
+.fac-option .opt-letter { min-width: 24px; height: 24px; background: var(--border); border-radius: 3px; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 0.8rem; flex-shrink: 0; }
+.fac-option .opt-tag { font-size: 0.7rem; color: var(--muted); margin-top: 2px; }
+.fac-option.winner { border-color: var(--success); background: rgba(79,247,162,0.07); }
+.fac-option.winner .opt-letter { background: var(--success); color: #000; }
+.fac-option.dimmed { opacity: 0.45; }
+.fac-option .opt-score { color: var(--success); font-weight: bold; margin-left: 4px; }
+.fac-reveal-box { background: rgba(247,162,79,0.08); border: 1px solid var(--warn); border-radius: 8px; padding: 16px; margin-bottom: 16px; font-size: 0.82rem; line-height: 1.7; display: none; }
+.fac-reveal-box.visible { display: block; }
+.fac-reveal-box h4 { color: var(--warn); margin-bottom: 8px; font-size: 0.7rem; letter-spacing: 2px; text-transform: uppercase; }
+.fac-discussion-box { background: rgba(79,247,162,0.05); border: 1px solid var(--success); border-radius: 8px; padding: 16px; margin-bottom: 16px; font-size: 0.82rem; line-height: 1.7; display: none; }
+.fac-discussion-box.visible { display: block; }
+.fac-discussion-box h4 { color: var(--success); margin-bottom: 8px; font-size: 0.7rem; letter-spacing: 2px; text-transform: uppercase; }
+
+/* SIDEBAR */
+.sidebar-code-label { font-size: 0.65rem; letter-spacing: 2px; color: var(--muted); text-transform: uppercase; margin-bottom: 4px; }
+.sidebar-code { font-size: 2.2rem; color: var(--success); letter-spacing: 8px; font-weight: bold; margin-bottom: 8px; }
+#qr-container { background: white; display: inline-block; padding: 8px; border-radius: 4px; margin-bottom: 12px; }
+.join-steps { font-size: 0.75rem; color: var(--muted); line-height: 1.8; margin-bottom: 16px; }
+.join-steps ol { padding-left: 16px; }
+.sidebar-divider { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+.live-votes-label { font-size: 0.7rem; letter-spacing: 2px; color: var(--muted); text-transform: uppercase; margin-bottom: 4px; }
+.vote-total { font-size: 0.85rem; color: var(--accent); margin-bottom: 12px; }
+.vote-bar-row { margin-bottom: 10px; }
+.vote-bar-header { display: flex; justify-content: space-between; font-size: 0.75rem; margin-bottom: 4px; }
+.vote-bar-track { background: var(--border); border-radius: 3px; height: 10px; overflow: hidden; }
+.vote-bar-fill { height: 100%; background: var(--accent); border-radius: 3px; transition: width 0.4s; }
+.offline-badge { display: none; background: var(--warn); color: var(--dark); font-size: 0.7rem; font-weight: bold; letter-spacing: 1px; padding: 4px 10px; border-radius: 3px; margin-bottom: 12px; }
+.offline-badge.visible { display: inline-block; }
+.offline-tally { display: none; }
+.offline-tally.visible { display: block; }
+.tally-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 0.85rem; }
+.tally-btn { width: 28px; height: 28px; background: var(--card); border: 1px solid var(--border); color: var(--text); font-family: 'Courier New', monospace; font-size: 1rem; border-radius: 4px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.tally-btn:hover { border-color: var(--accent); color: var(--accent); }
+.tally-count { min-width: 28px; text-align: center; font-size: 1rem; font-weight: bold; }
+.control-btn { display: block; width: 100%; padding: 14px; margin-bottom: 10px; font-family: 'Courier New', monospace; font-size: 0.9rem; font-weight: bold; letter-spacing: 1px; border: none; border-radius: 8px; cursor: pointer; transition: opacity 0.2s; }
+.control-btn:hover { opacity: 0.85; }
+.btn-open-voting { background: var(--accent); color: var(--dark); }
+.btn-reveal { background: var(--danger); color: white; }
+.btn-discussion { background: var(--success); color: var(--dark); }
+.btn-next { background: var(--warn); color: var(--dark); }
+
+/* ENDING */
+.ending-content { max-width: 700px; margin: 0 auto; padding: 40px 24px; text-align: center; flex: 1; }
+.verdict-stamp { display: inline-block; font-size: 2.5rem; font-weight: bold; letter-spacing: 4px; padding: 16px 32px; border: 4px solid; border-radius: 4px; margin: 20px 0; transform: rotate(-3deg); }
+.verdict-stamp.cleared { color: var(--success); border-color: var(--success); }
+.verdict-stamp.warning { color: var(--warn); border-color: var(--warn); }
+.verdict-stamp.sanctioned { color: var(--danger); border-color: var(--danger); }
+.score-display { font-size: 1.2rem; margin: 12px 0; color: var(--muted); }
+.outcome-text { font-size: 0.9rem; line-height: 1.7; color: var(--muted); margin: 20px auto; max-width: 560px; text-align: left; padding: 16px; background: var(--card); border-radius: 8px; border: 1px solid var(--border); }
+.ending-btns { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 24px; }
+.ending-btn { padding: 14px 22px; font-family: 'Courier New', monospace; font-size: 0.9rem; border-radius: 8px; cursor: pointer; transition: opacity 0.2s; }
+.ending-btn:hover { opacity: 0.8; }
+.ending-btn-next { background: var(--accent); color: var(--dark); border: none; }
+.ending-btn-debrief { background: transparent; border: 1px solid var(--muted); color: var(--muted); }
+.ending-btn-play { background: transparent; border: 1px solid var(--accent2); color: var(--accent2); }
+
+/* DEBRIEF */
+.debrief-content { max-width: 800px; margin: 0 auto; padding: 32px 24px; flex: 1; }
+.debrief-title { font-size: 1.8rem; text-align: center; margin-bottom: 8px; letter-spacing: 1px; }
+.debrief-sub { text-align: center; color: var(--muted); font-size: 0.8rem; margin-bottom: 32px; }
+.debrief-q { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 20px; margin-bottom: 20px; }
+.debrief-q-num { font-size: 0.65rem; letter-spacing: 2px; color: var(--muted); text-transform: uppercase; margin-bottom: 6px; }
+.debrief-q-text { font-size: 0.95rem; font-weight: bold; margin-bottom: 14px; line-height: 1.4; }
+.debrief-opts { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.debrief-opt-btn { padding: 8px 14px; font-family: 'Courier New', monospace; font-size: 0.8rem; background: var(--panel); border: 1px solid var(--border); color: var(--text); border-radius: 4px; cursor: pointer; transition: all 0.15s; }
+.debrief-opt-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+.debrief-opt-btn.voted { border-color: var(--accent); background: rgba(79,142,247,0.15); color: var(--accent); }
+.debrief-bars { margin-top: 10px; display: none; }
+.debrief-bars.visible { display: block; }
+.d-bar-row { margin-bottom: 6px; }
+.d-bar-header { display: flex; justify-content: space-between; font-size: 0.7rem; margin-bottom: 2px; color: var(--muted); }
+.d-bar-track { background: var(--border); border-radius: 2px; height: 8px; overflow: hidden; }
+.d-bar-fill { height: 100%; background: var(--accent2); border-radius: 2px; transition: width 0.4s; }
+.debate-btn { padding: 8px 16px; font-family: 'Courier New', monospace; font-size: 0.8rem; background: transparent; border: 1px solid var(--accent2); color: var(--accent2); border-radius: 4px; cursor: pointer; margin-top: 8px; }
+.debate-btn:hover { background: var(--accent2); color: var(--dark); }
+.btn-home { display: block; width: 100%; max-width: 240px; margin: 24px auto 0; padding: 14px; font-family: 'Courier New', monospace; font-size: 0.9rem; background: transparent; border: 1px solid var(--border); color: var(--muted); border-radius: 8px; cursor: pointer; }
+.btn-home:hover { border-color: var(--accent); color: var(--accent); }
+
+@media (max-width: 480px) {
+  .home-title { font-size: 1.5rem; }
+  .adventure-grid { grid-template-columns: 1fr; }
+  .sidebar-code { font-size: 1.6rem; letter-spacing: 4px; }
+  .vote-content { padding: 16px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ============================================================ -->
+<!-- SCREEN: HOME -->
+<!-- ============================================================ -->
+<div id="screen-home" class="screen active">
+  <div class="header">
+    <span class="header-logo">&#x2696; AI TRIBUNAL</span>
+    <span class="header-mode">FACILITATOR MODE</span>
+  </div>
+  <div class="home-content">
+    <h1 class="home-title">AI &amp; Education &#x2014; Escape Room</h1>
+    <p class="home-subtitle">A real-time classroom simulation. Pick a role. Make decisions. Face the tribunal.</p>
+
+    <div class="instructions-box">
+      <h3>How to Run This Session</h3>
+      <ol>
+        <li><strong>Before class:</strong> Share this HTML file with students via email, LMS, Google Classroom, etc.</li>
+        <li><strong>Pick an adventure below</strong> &#x2014; a 6-character room code appears on your screen</li>
+        <li><strong>Show the code on the projector</strong> &#x2014; students open the file, click "Join a Room," type the code</li>
+        <li><strong>Students vote</strong> &#x2014; you see live results in the sidebar; click Reveal &#x2192; Discussion &#x2192; Next Scene</li>
+        <li><strong>No Wi-Fi issues:</strong> Gun.js syncs through public internet relay servers automatically</li>
+      </ol>
+    </div>
+
+    <button class="btn-join-student" onclick="showStudentJoin()">&#x1F464; I'm a Student &#x2014; Join a Room</button>
+
+    <p class="section-label">Choose an Adventure</p>
+    <div class="adventure-grid">
+      <div class="adventure-card" data-adv="0" onclick="startAdventure(0)">
+        <span class="adv-emoji">&#x1F393;</span>
+        <div class="adv-role">Role: Graduate Student</div>
+        <div class="adv-title">"The Accused"</div>
+        <div class="adv-char">Maya Chen &#x2014; 2nd-year grad student</div>
+        <div class="adv-case">Real Case: Adelphi University (2023)</div>
+        <div class="adv-scenes">3 Scenes &middot; Difficulty: Medium</div>
+      </div>
+      <div class="adventure-card" data-adv="1" onclick="startAdventure(1)">
+        <span class="adv-emoji">&#x1F4DA;</span>
+        <div class="adv-role">Role: History Professor</div>
+        <div class="adv-title">"The Accused Professor"</div>
+        <div class="adv-char">Prof. James Wilson &#x2014; tenured faculty</div>
+        <div class="adv-case">Real Case: Texas A&amp;M University (2023)</div>
+        <div class="adv-scenes">3 Scenes &middot; Difficulty: Hard</div>
+      </div>
+      <div class="adventure-card" data-adv="2" onclick="startAdventure(2)">
+        <span class="adv-emoji">&#x2696;&#xFE0F;</span>
+        <div class="adv-role">Role: Junior Associate Attorney</div>
+        <div class="adv-title">"The Lawyer's Dilemma"</div>
+        <div class="adv-char">Alex Rivera &#x2014; first-year associate</div>
+        <div class="adv-case">Real Case: Mata v. Avianca (2023)</div>
+        <div class="adv-scenes">3 Scenes &middot; Difficulty: Hard</div>
+      </div>
+    </div>
+
+    <button class="btn-debrief" onclick="showDebrief()">&#x1F4CA; Grand Debrief Only</button>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- SCREEN: STUDENT JOIN -->
+<!-- ============================================================ -->
+<div id="screen-stu-join" class="screen">
+  <div class="header">
+    <span class="header-logo">&#x2696; AI TRIBUNAL</span>
+    <button class="header-back" onclick="showScreen('screen-home')">&#x2190; Back</button>
+  </div>
+  <div style="flex:1;display:flex;align-items:center;justify-content:center;">
+    <div class="student-content" style="margin:0 auto;">
+      <h2 class="stu-heading">Enter Room Code</h2>
+      <p class="stu-sub">Ask your facilitator for the 6-character code shown on their screen</p>
+      <input
+        type="text"
+        id="room-code-input"
+        class="code-input"
+        maxlength="6"
+        placeholder="XXXXXX"
+        autocomplete="off"
+        spellcheck="false"
+        oninput="this.value=this.value.toUpperCase()"
+        onkeydown="if(event.key==='Enter')joinRoom()"
+      />
+      <div id="join-error" class="error-msg"></div>
+      <button class="btn-primary" style="margin-top:12px;" onclick="joinRoom()">JOIN &#x2192;</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- SCREEN: STUDENT LOBBY -->
+<!-- ============================================================ -->
+<div id="screen-stu-lobby" class="screen">
+  <div class="header">
+    <span class="header-logo">&#x2696; AI TRIBUNAL</span>
+    <button class="header-back" onclick="leaveRoom()">&#x2190; Leave</button>
+  </div>
+  <div class="lobby-content">
+    <div class="pulse-dot"></div>
+    <h2 style="font-size:1.2rem;margin-bottom:8px;">Waiting for session to start&#x2026;</h2>
+    <p style="color:var(--muted);font-size:0.85rem;">The facilitator will open voting when ready</p>
+    <div class="lobby-room-code" id="stu-lobby-code"></div>
+    <p id="stu-lobby-adv" class="lobby-adv-title"></p>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- SCREEN: STUDENT VOTE -->
+<!-- ============================================================ -->
+<div id="screen-stu-vote" class="screen">
+  <div class="header">
+    <span class="header-logo">&#x2696; AI TRIBUNAL</span>
+    <button class="header-back" onclick="leaveRoom()">&#x2190; Leave</button>
+    <div class="progress-bar-wrap"><div class="progress-bar-fill" id="stu-progress-bar" style="width:33%"></div></div>
+  </div>
+  <div class="vote-content">
+    <div class="scene-label" id="stu-scene-label"></div>
+    <div class="scene-title" id="stu-scene-title"></div>
+    <div class="scene-narrative" id="stu-scene-narrative"></div>
+    <div class="scene-question" id="stu-scene-question"></div>
+    <div id="stu-vote-buttons"></div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- SCREEN: STUDENT VOTED -->
+<!-- ============================================================ -->
+<div id="screen-stu-voted" class="screen">
+  <div class="header">
+    <span class="header-logo">&#x2696; AI TRIBUNAL</span>
+    <button class="header-back" onclick="leaveRoom()">&#x2190; Leave</button>
+  </div>
+  <div class="voted-content">
+    <div class="big-check">&#x2713;</div>
+    <h2 style="font-size:1.4rem;margin-bottom:8px;">Vote recorded!</h2>
+    <p style="color:var(--muted);font-size:0.85rem;">Waiting for the facilitator to reveal results&#x2026;</p>
+    <div class="voted-choice" id="stu-voted-choice"></div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- SCREEN: STUDENT RESULT -->
+<!-- ============================================================ -->
+<div id="screen-stu-result" class="screen">
+  <div class="header">
+    <span class="header-logo">&#x2696; AI TRIBUNAL</span>
+    <button class="header-back" onclick="leaveRoom()">&#x2190; Leave</button>
+  </div>
+  <div class="stu-result-content">
+    <h2 style="font-size:1.1rem;margin-bottom:14px;color:var(--success);">&#x1F5F3; Results are in!</h2>
+    <div id="stu-result-winner" style="margin-bottom:14px;"></div>
+    <div id="stu-vote-bars" style="margin-bottom:16px;"></div>
+    <div class="reveal-box" id="stu-reveal-box">
+      <h4>&#x1F4CB; Real Case</h4>
+      <div id="stu-reveal-text"></div>
+    </div>
+    <div class="discussion-box" id="stu-discussion-box" style="display:none;">
+      <h4>&#x1F4AC; Discussion Prompt</h4>
+      <div id="stu-discussion-text"></div>
+    </div>
+    <p style="color:var(--muted);font-size:0.78rem;text-align:center;margin-top:16px;">Waiting for facilitator&#x2026;</p>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- SCREEN: FACILITATOR GAME -->
+<!-- ============================================================ -->
+<div id="screen-fac-game" class="screen">
+  <div class="header">
+    <span class="header-logo">&#x2696; AI TRIBUNAL</span>
+    <span id="fac-header-label" style="font-size:0.75rem;color:var(--muted);">FACILITATOR MODE</span>
+    <button class="header-back" onclick="endFacSession()">&#x2190; Home</button>
+    <div class="progress-bar-wrap"><div class="progress-bar-fill" id="fac-progress-bar" style="width:33%"></div></div>
+  </div>
+  <div class="fac-game-layout">
+    <!-- Narrative Panel -->
+    <div class="fac-narrative">
+      <div class="char-banner">
+        <div class="char-avatar" id="fac-char-avatar"></div>
+        <div>
+          <div class="char-name" id="fac-char-name"></div>
+          <div class="char-role" id="fac-char-role"></div>
+        </div>
+      </div>
+      <div class="fac-scene-label" id="fac-scene-label"></div>
+      <div class="fac-scene-title" id="fac-scene-title"></div>
+      <div class="fac-narrative-text" id="fac-narrative-text"></div>
+      <div class="fac-question" id="fac-question"></div>
+      <ul class="fac-options" id="fac-options"></ul>
+      <div class="fac-reveal-box" id="fac-reveal-box">
+        <h4>&#x1F4CB; REAL CASE</h4>
+        <div id="fac-reveal-text"></div>
+      </div>
+      <div class="fac-discussion-box" id="fac-discussion-box">
+        <h4>&#x1F4AC; DISCUSSION PROMPT</h4>
+        <div id="fac-discussion-text"></div>
+      </div>
+    </div>
+    <!-- Sidebar -->
+    <div class="fac-sidebar">
+      <div class="sidebar-code-label">Room Code</div>
+      <div class="sidebar-code" id="sidebar-room-code">&#x2014;&#x2014;&#x2014;&#x2014;&#x2014;&#x2014;</div>
+      <div id="qr-container"></div>
+      <div class="join-steps">
+        <strong style="color:var(--text);">How students join:</strong>
+        <ol>
+          <li>Open this HTML file on their device</li>
+          <li>Click "I'm a Student &#x2014; Join a Room"</li>
+          <li>Type the 6-char code shown above</li>
+        </ol>
+      </div>
+      <hr class="sidebar-divider">
+      <div class="offline-badge" id="offline-badge">&#x26A1; OFFLINE MODE</div>
+      <div class="live-votes-label">Live Votes</div>
+      <div class="vote-total" id="vote-total-display">0 votes</div>
+      <div id="online-vote-bars">
+        <div class="vote-bar-row">
+          <div class="vote-bar-header"><span>A</span><span id="bar-count-A">0 (0%)</span></div>
+          <div class="vote-bar-track"><div class="vote-bar-fill" id="bar-fill-A" style="width:0%"></div></div>
+        </div>
+        <div class="vote-bar-row">
+          <div class="vote-bar-header"><span>B</span><span id="bar-count-B">0 (0%)</span></div>
+          <div class="vote-bar-track"><div class="vote-bar-fill" id="bar-fill-B" style="width:0%"></div></div>
+        </div>
+        <div class="vote-bar-row">
+          <div class="vote-bar-header"><span>C</span><span id="bar-count-C">0 (0%)</span></div>
+          <div class="vote-bar-track"><div class="vote-bar-fill" id="bar-fill-C" style="width:0%"></div></div>
+        </div>
+        <div class="vote-bar-row">
+          <div class="vote-bar-header"><span>D</span><span id="bar-count-D">0 (0%)</span></div>
+          <div class="vote-bar-track"><div class="vote-bar-fill" id="bar-fill-D" style="width:0%"></div></div>
+        </div>
+      </div>
+      <div class="offline-tally" id="offline-tally">
+        <div class="tally-row">
+          <span style="min-width:16px;font-weight:bold;">A</span>
+          <button class="tally-btn" onclick="offlineTally('A',-1)">&#x2212;</button>
+          <span class="tally-count" id="tally-A">0</span>
+          <button class="tally-btn" onclick="offlineTally('A',1)">+</button>
+        </div>
+        <div class="tally-row">
+          <span style="min-width:16px;font-weight:bold;">B</span>
+          <button class="tally-btn" onclick="offlineTally('B',-1)">&#x2212;</button>
+          <span class="tally-count" id="tally-B">0</span>
+          <button class="tally-btn" onclick="offlineTally('B',1)">+</button>
+        </div>
+        <div class="tally-row">
+          <span style="min-width:16px;font-weight:bold;">C</span>
+          <button class="tally-btn" onclick="offlineTally('C',-1)">&#x2212;</button>
+          <span class="tally-count" id="tally-C">0</span>
+          <button class="tally-btn" onclick="offlineTally('C',1)">+</button>
+        </div>
+        <div class="tally-row">
+          <span style="min-width:16px;font-weight:bold;">D</span>
+          <button class="tally-btn" onclick="offlineTally('D',-1)">&#x2212;</button>
+          <span class="tally-count" id="tally-D">0</span>
+          <button class="tally-btn" onclick="offlineTally('D',1)">+</button>
+        </div>
+      </div>
+      <hr class="sidebar-divider">
+      <div id="fac-controls"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- SCREEN: ENDING -->
+<!-- ============================================================ -->
+<div id="screen-ending" class="screen">
+  <div class="header">
+    <span class="header-logo">&#x2696; AI TRIBUNAL</span>
+    <span class="header-mode">VERDICT</span>
+  </div>
+  <div class="ending-content">
+    <h2 id="ending-adv-title" style="font-size:1.2rem;color:var(--muted);margin-bottom:8px;"></h2>
+    <h1 style="font-size:1.8rem;margin-bottom:8px;">The Board Has Decided.</h1>
+    <div id="ending-verdict-stamp" class="verdict-stamp cleared">CLEARED</div>
+    <div class="score-display" id="ending-score"></div>
+    <div class="outcome-text" id="ending-outcome"></div>
+    <div class="ending-btns">
+      <button class="ending-btn ending-btn-next" onclick="nextAdventure()">&#x25B6; Next Adventure</button>
+      <button class="ending-btn ending-btn-debrief" onclick="showDebrief()">&#x1F4CA; Grand Debrief</button>
+      <button class="ending-btn ending-btn-play" onclick="replayAdventure()">&#x21BA; Play Again</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- SCREEN: DEBRIEF -->
+<!-- ============================================================ -->
+<div id="screen-debrief" class="screen">
+  <div class="header">
+    <span class="header-logo">&#x2696; AI TRIBUNAL</span>
+    <span class="header-mode">GRAND DEBRIEF</span>
+  </div>
+  <div class="debrief-content">
+    <h1 class="debrief-title">Grand Debrief</h1>
+    <p class="debrief-sub">Five questions. No right answers. Vote, discuss, debate.</p>
+    <div id="debrief-questions"></div>
+    <button class="btn-home" onclick="showScreen('screen-home')">&#x2190; Back to Home</button>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- JAVASCRIPT -->
+<!-- ============================================================ -->
+<script>
+(function() {
+'use strict';
+
+// ================================================================
+// ADVENTURE DATA
+// ================================================================
+var ADVENTURES = [
+  {
+    id: 0,
+    title: '"The Accused"',
+    role: 'Graduate Student',
+    color: '#4f8ef7',
+    character: { name: 'Maya Chen', role: '2nd-year grad student, Education Policy', avatar: '\u{1F393}' },
+    scenes: [
+      {
+        title: 'The Email Arrives',
+        narrative: 'You are Maya Chen. You just received an automated university email: your 20-page thesis chapter has been flagged at 91% AI probability by Turnitin. You spent three weeks on it. Your graduation timeline is now at risk. The Academic Integrity Office wants a response within 48 hours.',
+        question: 'What is your FIRST move in the next 60 minutes?',
+        options: [
+          { letter:'A', text:'Email your advisor immediately: "I want to meet ASAP. I have all my research notes and draft versions ready to share."', tag:'Transparent', score:2 },
+          { letter:'B', text:'Screenshot your Google Docs version history (47 saves over 3 weeks) and browser history \u2014 THEN reply to the email.', tag:'Strategic + Honest', score:3 },
+          { letter:'C', text:'Call your student union rep first. Ask them to be present at any official meeting before you respond.', tag:'Cautious', score:1 },
+          { letter:'D', text:'Reply directly: "This AI detector is junk science. Published novels and Supreme Court opinions have been falsely flagged."', tag:'Confrontational', score:-1 }
+        ],
+        realCase: 'The Adelphi University student arrived at their meeting with printed drafts, handwritten research notes, and a complete Google Docs revision history. An independent review found the AI detector had a 15% false positive rate for graduate-level academic writing in that discipline. All charges were dropped. The university was required to revise its academic integrity policy.',
+        discussion: 'Should AI detection scores be treated as evidence \u2014 or only as a trigger for further review? Who bears the burden of proof when a machine makes an accusation?'
+      },
+      {
+        title: 'Show Your Work',
+        narrative: 'The Academic Integrity Office wants more. Investigator Torres asks: "Can you walk me through, step by step, how you developed the argument in Section 3 \u2014 specifically the section flagged highest for AI content?"',
+        question: 'How do you respond?',
+        options: [
+          { letter:'A', text:'Pull up your Google Docs revision history live \u2014 12 distinct drafts of Section 3 over 6 days, showing sentence-level changes.', tag:'Strongest Defense', score:3 },
+          { letter:'B', text:"Re-explain Section 3's core argument from memory, in this meeting, right now \u2014 no notes.", tag:'Bold + Risky', score:2 },
+          { letter:'C', text:'Hand over peer-reviewed papers proving AI detectors have a 15% false positive rate on academic writing.', tag:'Systemic Argument', score:1 },
+          { letter:'D', text:'"I\u2019d prefer to have my student union rep present before I answer further questions."', tag:'Legally Safe', score:0 }
+        ],
+        realCase: "The Adelphi student demonstrated the argument from memory AND produced handwritten notes from multiple library sessions. Investigator concluded the subject-matter depth was inconsistent with AI generation. Key insight: Turnitin's own data showed their detector over-flagged non-native English speakers and students in philosophy and law disciplines at nearly double the base rate.",
+        discussion: 'What counts as sufficient proof of human authorship? Should universities be required to define this standard BEFORE using AI detectors? Who should design that standard \u2014 faculty, students, or a third party?'
+      },
+      {
+        title: 'Before the Board',
+        narrative: 'The Academic Integrity Board is meeting. They\u2019ve reviewed your evidence. The preliminary vote is 3\u20132 against you. The student representative has one pivotal question: "Should this university stop using AI detectors for disciplinary purposes entirely?"',
+        question: 'How do you answer as the accused student?',
+        options: [
+          { letter:'A', text:'"Yes. Until detectors meet a legal evidentiary standard, they should trigger review only \u2014 never serve as standalone evidence."', tag:'Principled', score:3 },
+          { letter:'B', text:'"I don\u2019t think they should be banned \u2014 but charges must require corroborating evidence, not just a percentage score."', tag:'Balanced', score:2 },
+          { letter:'C', text:'"That\u2019s a policy question. My case is about my specific evidence \u2014 which shows I did not use AI to write this chapter."', tag:'Focused', score:1 },
+          { letter:'D', text:'"I agree \u2014 and I\u2019d like this board to formally recommend updated detection standards to the provost."', tag:'Bold', score:2 }
+        ],
+        realCase: 'The Adelphi student argued that AI detection scores were legally insufficient as standalone evidence and that the university violated its own due process procedures. The university settled: charges dropped, policy revised, and the student\u2019s graduation date was restored. The case is now cited in at least 12 subsequent university AI policy reform documents.',
+        discussion: 'Is a 94% AI probability score more like a fingerprint \u2014 or a suspicion? If you were on this board, what standard of evidence would you require before issuing a formal sanction?'
+      }
+    ],
+    scoreOutcomes: { cleared: 7, warning: 4 }
+  },
+  {
+    id: 1,
+    title: '"The Accused Professor"',
+    role: 'History Professor',
+    color: '#a259ff',
+    character: { name: 'Prof. James Wilson', role: 'Tenured History Professor', avatar: '\u{1F4DA}' },
+    scenes: [
+      {
+        title: 'The Tool You Trusted',
+        narrative: 'You are Professor Wilson. You had 47 final papers to grade in 72 hours. A colleague mentioned a free AI detection browser extension. You ran all 47 papers through it \u2014 12 came back flagged. You submitted zeros for those 12 students. Three days later, a student union rep arrives at your door: the tool you used has a documented 23% false positive rate. Some flagged students don\u2019t even have ChatGPT accounts.',
+        question: 'What do you do right now?',
+        options: [
+          { letter:'A', text:'Email the registrar immediately: "I need to place all 12 grades on hold. I used an unreliable tool and must review."', tag:'Accountable', score:3 },
+          { letter:'B', text:'Quietly review each of the 12 student files for additional evidence of AI use before taking any public action.', tag:'Careful', score:1 },
+          { letter:'C', text:'Confidentially consult your department chair before doing anything else.', tag:'By the Book', score:1 },
+          { letter:'D', text:"Do nothing yet. You followed a reasonable process and you're not certain the tool is actually inaccurate.", tag:'Avoidant', score:-2 }
+        ],
+        realCase: 'The Texas A&M professor had used ChatGPT itself \u2014 not a dedicated detector \u2014 to check for AI use, asking it "Was this written by AI?" When this was discovered, the university required all grades to be overturned immediately. The professor was required to complete mandatory AI literacy training and submit a corrective action plan. The incident went viral and was covered by The New York Times, The Atlantic, and NPR.',
+        discussion: 'Can a professor be held to the same academic integrity standards they apply to students? If a professor uses an unreliable tool to make a disciplinary decision, is that itself an integrity violation?'
+      },
+      {
+        title: 'Face to Face with Priya',
+        narrative: 'You\u2019ve called in all 12 flagged students. Priya, a first-generation college student on full academic scholarship, starts crying in your office. "Professor Wilson, I stayed up three nights on that paper. I have my outline, my notes, every research article I used. I\u2019ve never even made a ChatGPT account. How could you give me a zero?" Her scholarship requires a B+ average. The zero dropped her below it.',
+        question: 'What do you say to Priya right now?',
+        options: [
+          { letter:'A', text:'"Priya, I owe you an apology. I used a tool I now know isn\u2019t reliable. I\u2019m reversing your grade today, unconditionally."', tag:'Full Accountability', score:3 },
+          { letter:'B', text:'"I hear you. Can you share your notes and drafts? If your process checks out, I\u2019ll reverse your grade immediately."', tag:'Procedural', score:1 },
+          { letter:'C', text:'"I understand this is upsetting. I\u2019m reviewing all 12 cases and I\u2019ll have answers for everyone within 48 hours."', tag:'Cautious', score:1 },
+          { letter:'D', text:'"I applied the same standard to everyone. I am reviewing all cases equally."', tag:'Deflects Personal Accountability', score:0 }
+        ],
+        realCase: 'Multiple professors in documented AI detection incidents cited "equal treatment" to avoid individual accountability \u2014 but student advocates argued this framing ignored the real-world asymmetry: a professor losing 10 minutes to an error versus a student losing a scholarship, a semester, or a career trajectory. Priya-type cases became the central argument in student union lobbying for AI detection reform at 23 universities in 2023\u201324.',
+        discussion: 'When a professor causes harm through a systemic error, is an individual apology sufficient \u2014 or does it require institutional correction? What does "fairness" mean when the error affects people very differently?'
+      },
+      {
+        title: "The Dean's Letter",
+        narrative: 'The Dean wants a written explanation. Several parents have retained lawyers. The Dean\u2019s question: "In your professional judgment, was your use of an unvetted AI detection tool consistent with your obligations to students under the Faculty Handbook?"',
+        question: 'What do you write?',
+        options: [
+          { letter:'A', text:'"No. I used a tool without adequate verification of its reliability. I take full professional responsibility. Attached is my corrective action plan and proposed policy update."', tag:'Honest', score:3 },
+          { letter:'B', text:'"The Faculty Handbook does not address AI detection tools. I acted in good faith under the guidance available to me at the time."', tag:'Factually Accurate, Ethically Evasive', score:1 },
+          { letter:'C', text:'"The university\u2019s failure to provide faculty with approved, vetted tools created the conditions for this error."', tag:'Shifts Blame', score:0 },
+          { letter:'D', text:'"Yes. The tool I used is widely adopted in higher education and my use was consistent with emerging practice."', tag:'Dishonest', score:-2 }
+        ],
+        realCase: 'Faculty who took proactive responsibility \u2014 contacting affected students, submitting corrective action plans, and advocating publicly for policy change \u2014 faced significantly lighter formal consequences in documented cases. Faculty who deflected blame or waited for administration to act faced formal censure, temporary suspension from teaching duties, and in two cases, legal settlements. The distinction between "I was wrong" and "the system was wrong" proved decisive.',
+        discussion: 'Where does individual responsibility end and institutional responsibility begin when it comes to unvetted AI tools in the classroom? If the university provided no guidance, how much blame does it share?'
+      }
+    ],
+    scoreOutcomes: { cleared: 7, warning: 4 }
+  },
+  {
+    id: 2,
+    title: '"The Lawyer\'s Dilemma"',
+    role: 'Junior Associate Attorney',
+    color: '#f7a24f',
+    character: { name: 'Alex Rivera', role: 'First-year Associate, Mercer & Holt LLP', avatar: '\u2696\uFE0F' },
+    scenes: [
+      {
+        title: "The Cases That Don't Exist",
+        narrative: 'You are Alex Rivera. Your supervising partner asked you to research precedents for an AI-related education lawsuit. You used ChatGPT and found 8 perfectly formatted case citations. Confident, you added them to the brief draft. Your paralegal Sam pulls you aside: "Alex \u2014 three of these cases don\u2019t exist anywhere in Westlaw or LexisNexis." You check. Sam is right.',
+        question: 'What do you do?',
+        options: [
+          { letter:'A', text:'Tell your supervising partner Diana immediately: "Three cited cases don\u2019t exist. I used AI for research. We need to verify everything before filing."', tag:'Immediately Transparent', score:3 },
+          { letter:'B', text:"Quietly remove the fake cases, replace with real ones, don't tell Diana \u2014 it's handled now.", tag:'Cover-Up Risk', score:-2 },
+          { letter:'C', text:'Verify all 8 cases yourself first. Then bring Diana the full picture \u2014 both the problem and your proposed fix \u2014 at the same time.', tag:'Thorough then Honest', score:2 },
+          { letter:'D', text:'Ask Sam to keep this quiet between the two of you until you figure out what to do.', tag:'Delay + Complicity', score:-1 }
+        ],
+        realCase: 'In Mata v. Avianca Inc. (2023), attorney Steven Schwartz used ChatGPT and submitted a legal brief citing "Varghese v. China Southern Airlines," "Shaboon v. Egyptair," and at least 4 other cases \u2014 none of which existed. When opposing counsel couldn\u2019t locate them, Judge P. Kevin Castel ordered a sanctions hearing. Schwartz and his firm were fined $5,000 and issued a formal public reprimand. The case became a landmark in AI ethics for legal practice.',
+        discussion: 'Is using ChatGPT for legal research \u2014 without verification \u2014 malpractice? Does it matter whether the final document was accurate? If you discovered the error and fixed it before filing, were you still obligated to disclose it?'
+      },
+      {
+        title: 'Six Hours to Filing',
+        narrative: "You've told Diana. She's furious \u2014 but at the situation, not at you personally. She says: \"We file in 6 hours. The brief is clean now \u2014 we removed the bad citations. No one needs to know about the research process. The final document is accurate. Let's just file.\" You pause. The brief contains no fake cases. But AI was used in drafting \u2014 and there was a near-miss on fabricated citations.",
+        question: 'What do you do?',
+        options: [
+          { letter:'A', text:"\"Diana, I can't file without disclosing that AI was used in research, even if the final brief is clean. Our Model Rules require candor and competence \u2014 I think that extends to the research process.\"", tag:'Ethics First', score:3 },
+          { letter:'B', text:"File as Diana says. The brief is accurate now. The research process is internal \u2014 not the court's business.", tag:'Ethical Violation Risk', score:-2 },
+          { letter:'C', text:'Request a 48-hour extension from the court for "additional research review." Buy time to do this right without tipping your hand yet.', tag:'Buys Time', score:1 },
+          { letter:'D', text:'"Diana, I need to be removed from this filing. I\u2019m not comfortable. Please reassign."', tag:'Self-Protection', score:1 }
+        ],
+        realCase: 'After Mata v. Avianca, the ABA and multiple state bar associations issued emergency guidance: attorneys have an affirmative duty to verify AI-generated content before filing \u2014 and "the final brief is accurate now" does not retroactively satisfy the duty of competence. At least three attorneys faced bar complaints in 2023\u201324 for AI research practices even where the final brief contained no false citations. The issue was the process, not just the output.',
+        discussion: 'Does the duty of candor to a court extend to disclosing how research was conducted \u2014 even if the final document is accurate? Where is the line between "legal strategy" and "covering up a mistake"?'
+      },
+      {
+        title: 'The Sanctions Hearing',
+        narrative: "The judge discovered a ChatGPT conversation log in the firm's discovery materials showing the non-existent cases were generated in your research session. All attorneys are called to a sanctions hearing. The judge asks each person to explain their individual role.",
+        question: 'What is your statement at the hearing?',
+        options: [
+          { letter:'A', text:'Full disclosure: explain what happened, take responsibility for your research process, describe the corrective steps you took, express genuine remorse.', tag:'Most Defensible', score:3 },
+          { letter:'B', text:"Stay silent. Let Diana handle it \u2014 she's the partner, she signed the brief, it's her professional responsibility.", tag:'Legally Complicated', score:0 },
+          { letter:'C', text:'"The final brief contained only verified citations. No harm was caused to the court, and therefore no sanction is warranted."', tag:'Misses the Point', score:-1 },
+          { letter:'D', text:'"The bar association provided no guidance on AI research tools at the time of filing. Without clear standards, no ethical violation can be found."', tag:'Valid but Incomplete', score:1 }
+        ],
+        realCase: 'In the actual Mata v. Avianca sanctions hearing, Judge Castel found that the attorneys\u2019 lack of candor DURING the hearing was as damaging as the original error. He wrote: "Candor to the tribunal is not optional." The $5,000 fine was specifically for the misleading statements made during the sanctions process \u2014 not just the original filing. The case is now required reading in legal ethics courses at Columbia, Harvard, and NYU law schools.',
+        discussion: 'Does your role \u2014 junior vs. senior \u2014 change your ethical responsibility? At what point does "following the partner\u2019s instructions" stop being a defense? Is there a meaningful difference between silence and complicity?'
+      }
+    ],
+    scoreOutcomes: { cleared: 7, warning: 4 }
+  }
+];
+
+var VERDICTS = {
+  cleared: {
+    label: 'CLEARED',
+    cssClass: 'cleared',
+    text: 'The board finds insufficient grounds to uphold the violation. Your transparency, evidence, and constructive engagement with the process made the difference. Charges dropped. Record clear.'
+  },
+  warning: {
+    label: 'WARNING',
+    cssClass: 'warning',
+    text: 'The board cannot conclusively determine a violation occurred, but notes concerns about your process. Formal warning issued. A rewrite / corrective action is required within two weeks.'
+  },
+  sanctioned: {
+    label: 'SANCTIONED',
+    cssClass: 'sanctioned',
+    text: 'The board finds a violation occurred. Formal sanction recorded. The combination of evasive responses and insufficient evidence made your defense untenable. You have 10 days to appeal.'
+  }
+};
+
+var DEBRIEF_QUESTIONS = [
+  {
+    text: 'Is using AI to brainstorm an outline academic dishonesty?',
+    options: ['A) Yes, always', 'B) Depends on syllabus', 'C) No \u2014 same as a thesaurus', 'D) Depends on how much it influenced the work']
+  },
+  {
+    text: 'Should AI detection scores be admissible as sole evidence in hearings?',
+    options: ['A) Yes', 'B) Only with corroboration', 'C) No \u2014 too unreliable', 'D) Needs universal standards first']
+  },
+  {
+    text: 'Who bears the most responsibility for AI policy gaps in education?',
+    options: ['A) Students', 'B) Professors', 'C) Universities', 'D) AI companies', 'E) Society']
+  },
+  {
+    text: 'A student used AI for a first draft but rewrote everything. Is that dishonest?',
+    options: ['A) Yes, always', 'B) Only if the syllabus prohibits it', 'C) No', 'D) Depends on how much AI influenced the final work']
+  },
+  {
+    text: "Role reversal: You're the professor. 8 of your 30 essays are flagged at 85%+ AI probability. What do you do?",
+    options: ['A) Zero them all', 'B) Meet with each student individually', 'C) Ignore it \u2014 detectors are unreliable', 'D) Report to the board and let them decide']
+  }
+];
+
+// ================================================================
+// STATE
+// ================================================================
+var appState = {
+  // Facilitator
+  currentAdv: null,
+  currentScene: 0,
+  phase: 'lobby',
+  roomCode: null,
+  totalScore: 0,
+  offlineMode: false,
+  offlineCounts: { A:0, B:0, C:0, D:0 },
+  gunConnected: false,
+  gunOfflineTimer: null,
+  // Student
+  studentId: null,
+  studentRoom: null,
+  studentAdv: null,
+  studentScene: null,
+  studentPhase: null,
+  studentChoice: null,
+  // Gun refs
+  gun: null,
+  roomNode: null,
+  votesNode: null,
+  // Vote tracking
+  voteCounts: { A:0, B:0, C:0, D:0 },
+  voteSeenMap: {}
+};
+
+// ================================================================
+// UTILITY
+// ================================================================
+function showScreen(id) {
+  var screens = document.querySelectorAll('.screen');
+  for (var i = 0; i < screens.length; i++) {
+    screens[i].classList.remove('active');
+  }
+  var el = document.getElementById(id);
+  if (el) {
+    el.classList.add('active');
+  }
+}
+
+function generateCode() {
+  var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  var code = '';
+  for (var i = 0; i < 6; i++) {
+    code += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return code;
+}
+
+function getStudentId() {
+  if (!appState.studentId) {
+    var stored = localStorage.getItem('ai-tribunal-student-id');
+    if (stored) {
+      appState.studentId = stored;
+    } else {
+      appState.studentId = 'stu-' + Math.random().toString(36).substr(2, 9);
+      localStorage.setItem('ai-tribunal-student-id', appState.studentId);
+    }
+  }
+  return appState.studentId;
+}
+
+function initGun() {
+  if (appState.gun) return;
+  try {
+    appState.gun = Gun(['https://gun-manhattan.herokuapp.com/gun', 'https://gun-us.herokuapp.com/gun']);
+  } catch(e) {
+    try {
+      appState.gun = Gun();
+    } catch(e2) {
+      console.warn('Gun.js failed to initialize:', e2);
+    }
+  }
+}
+
+// ================================================================
+// HOME / NAVIGATION
+// ================================================================
+window.showStudentJoin = function() {
+  var errEl = document.getElementById('join-error');
+  var inp = document.getElementById('room-code-input');
+  if (errEl) errEl.textContent = '';
+  if (inp) inp.value = '';
+  showScreen('screen-stu-join');
+};
+
+window.showDebrief = function() {
+  buildDebrief();
+  showScreen('screen-debrief');
+};
+
+// ================================================================
+// FACILITATOR -- START ADVENTURE
+// ================================================================
+window.startAdventure = function(idx) {
+  appState.currentAdv = idx;
+  appState.currentScene = 0;
+  appState.phase = 'lobby';
+  appState.totalScore = 0;
+  appState.roomCode = generateCode();
+  appState.voteCounts = { A:0, B:0, C:0, D:0 };
+  appState.offlineCounts = { A:0, B:0, C:0, D:0 };
+  appState.offlineMode = false;
+  appState.voteSeenMap = {};
+  appState.gunConnected = false;
+
+  initGun();
+  showScreen('screen-fac-game');
+  renderFacScene();
+  setupRoom();
+  setupQR();
+  startOfflineTimer();
+};
+
+function setupRoom() {
+  var code = appState.roomCode;
+  var codeEl = document.getElementById('sidebar-room-code');
+  if (codeEl) codeEl.textContent = code;
+
+  if (!appState.gun) return;
+  var roomPath = 'ai-tribunal-v3/rooms/' + code;
+  appState.roomNode = appState.gun.get(roomPath);
+  appState.votesNode = appState.roomNode.get('votes');
+
+  appState.roomNode.put({
+    adventure: appState.currentAdv,
+    scene: 0,
+    phase: 'lobby'
+  });
+
+  listenToVotes();
+}
+
+function listenToVotes() {
+  if (!appState.votesNode) return;
+  var sceneKey = 'adv' + appState.currentAdv + '_s' + appState.currentScene;
+
+  appState.voteSeenMap = {};
+  appState.voteCounts = { A:0, B:0, C:0, D:0 };
+
+  // Clear any existing poll interval
+  if (appState.votesPollInterval) { clearInterval(appState.votesPollInterval); appState.votesPollInterval = null; }
+
+  function recount() {
+    var fresh = { A:0, B:0, C:0, D:0 };
+    var keys = Object.keys(appState.voteSeenMap);
+    for (var i = 0; i < keys.length; i++) {
+      var c = appState.voteSeenMap[keys[i]];
+      if (fresh.hasOwnProperty(c)) fresh[c]++;
+    }
+    appState.voteCounts = fresh;
+    updateVoteBars();
+  }
+
+  // Real-time listener: fires for all existing + newly added vote nodes
+  appState.votesNode.map().on(function(data, nodeKey) {
+    if (!data || typeof data !== 'object') return;
+    if (nodeKey === '_') return;
+    if (data.sceneKey !== sceneKey) return;
+    var choice = data.choice;
+    if (!choice || !appState.voteCounts.hasOwnProperty(choice)) return;
+    if (!appState.gunConnected) appState.gunConnected = true;
+    appState.voteSeenMap[nodeKey] = choice;
+    recount();
+  });
+
+  // Polling fallback every 2.5s — re-fetches all votes in case .on() misses any
+  appState.votesPollInterval = setInterval(function() {
+    if (appState.phase !== 'voting') return;
+    var polledMap = {};
+    appState.votesNode.map().once(function(data, key) {
+      if (!data || typeof data !== 'object' || key === '_') return;
+      if (data.sceneKey !== sceneKey) return;
+      if (data.choice && appState.voteCounts.hasOwnProperty(data.choice)) polledMap[key] = data.choice;
+    });
+    // Merge after a short wait for Gun to collect all .once() callbacks
+    setTimeout(function() {
+      var changed = false;
+      var pkeys = Object.keys(polledMap);
+      for (var i = 0; i < pkeys.length; i++) {
+        if (appState.voteSeenMap[pkeys[i]] !== polledMap[pkeys[i]]) { appState.voteSeenMap[pkeys[i]] = polledMap[pkeys[i]]; changed = true; }
+      }
+      if (changed) recount();
+    }, 600);
+  }, 2500);
+}
+
+function updateVoteBars() {
+  var counts = appState.voteCounts;
+  var total = counts.A + counts.B + counts.C + counts.D;
+  var vtd = document.getElementById('vote-total-display');
+  if (vtd) vtd.textContent = total + (total === 1 ? ' vote' : ' votes');
+  var letters = ['A','B','C','D'];
+  for (var i = 0; i < letters.length; i++) {
+    var l = letters[i];
+    var count = counts[l] || 0;
+    var pct = total > 0 ? Math.round(count / total * 100) : 0;
+    var fillEl = document.getElementById('bar-fill-' + l);
+    var countEl = document.getElementById('bar-count-' + l);
+    if (fillEl) fillEl.style.width = pct + '%';
+    if (countEl) countEl.textContent = count + ' (' + pct + '%)';
+  }
+}
+
+function startOfflineTimer() {
+  if (appState.gunOfflineTimer) clearTimeout(appState.gunOfflineTimer);
+  appState.gunOfflineTimer = setTimeout(function() {
+    if (!appState.gunConnected && !appState.offlineMode) {
+      var total = appState.voteCounts.A + appState.voteCounts.B + appState.voteCounts.C + appState.voteCounts.D;
+      if (total === 0) {
+        activateOfflineMode();
+      }
+    }
+  }, 5000);
+}
+
+function activateOfflineMode() {
+  appState.offlineMode = true;
+  var badge = document.getElementById('offline-badge');
+  var onlineBars = document.getElementById('online-vote-bars');
+  var tallydiv = document.getElementById('offline-tally');
+  if (badge) badge.classList.add('visible');
+  if (onlineBars) onlineBars.style.display = 'none';
+  if (tallydiv) tallydiv.classList.add('visible');
+}
+
+window.offlineTally = function(letter, delta) {
+  var cur = appState.offlineCounts[letter] || 0;
+  appState.offlineCounts[letter] = Math.max(0, cur + delta);
+  var el = document.getElementById('tally-' + letter);
+  if (el) el.textContent = appState.offlineCounts[letter];
+  var total = appState.offlineCounts.A + appState.offlineCounts.B + appState.offlineCounts.C + appState.offlineCounts.D;
+  var vtd = document.getElementById('vote-total-display');
+  if (vtd) vtd.textContent = total + (total === 1 ? ' vote' : ' votes');
+};
+
+function setupQR() {
+  var container = document.getElementById('qr-container');
+  if (!container) return;
+  container.innerHTML = '';
+  var code = appState.roomCode;
+  try {
+    new QRCode(container, {
+      text: 'Room Code: ' + code,
+      width: 120,
+      height: 120,
+      colorDark: '#000000',
+      colorLight: '#ffffff',
+      correctLevel: QRCode.CorrectLevel.M
+    });
+  } catch(e) {
+    container.innerHTML = '<div style="font-size:0.7rem;color:#888;padding:8px;">QR unavailable</div>';
+  }
+}
+
+function renderFacScene() {
+  var adv = ADVENTURES[appState.currentAdv];
+  if (!adv) return;
+  var scene = adv.scenes[appState.currentScene];
+  if (!scene) return;
+  var sceneCount = adv.scenes.length;
+  var sceneNum = appState.currentScene + 1;
+
+  // Progress bar
+  var pct = Math.round(sceneNum / sceneCount * 100);
+  var pb = document.getElementById('fac-progress-bar');
+  if (pb) pb.style.width = pct + '%';
+
+  // Char banner
+  var avatarEl = document.getElementById('fac-char-avatar');
+  var nameEl = document.getElementById('fac-char-name');
+  var roleEl = document.getElementById('fac-char-role');
+  if (avatarEl) avatarEl.textContent = adv.character.avatar;
+  if (nameEl) nameEl.textContent = adv.character.name;
+  if (roleEl) roleEl.textContent = adv.character.role;
+
+  var lblEl = document.getElementById('fac-scene-label');
+  if (lblEl) lblEl.textContent = 'Scene ' + sceneNum + ' of ' + sceneCount + ' \u00B7 ' + adv.title;
+
+  var ttlEl = document.getElementById('fac-scene-title');
+  if (ttlEl) ttlEl.textContent = '\u201C' + scene.title + '\u201D';
+
+  var narrEl = document.getElementById('fac-narrative-text');
+  if (narrEl) narrEl.textContent = scene.narrative;
+
+  var qEl = document.getElementById('fac-question');
+  if (qEl) qEl.textContent = scene.question;
+
+  var optsEl = document.getElementById('fac-options');
+  if (optsEl) {
+    optsEl.innerHTML = '';
+    for (var i = 0; i < scene.options.length; i++) {
+      var opt = scene.options[i];
+      var li = document.createElement('li');
+      li.className = 'fac-option';
+      li.setAttribute('data-letter', opt.letter);
+      // Score is hidden until after reveal — only the tag label is shown
+      var scoreStr = opt.score >= 0 ? '+' + opt.score : String(opt.score);
+      li.innerHTML = '<div class="opt-letter">' + opt.letter + '</div>' +
+        '<div><div>' + opt.text + '</div>' +
+        '<div class="opt-tag">[' + opt.tag + '] <span class="opt-score" style="display:none;">' + scoreStr + '</span></div></div>';
+      optsEl.appendChild(li);
+    }
+  }
+
+  var revEl = document.getElementById('fac-reveal-box');
+  if (revEl) revEl.classList.remove('visible');
+  var discEl = document.getElementById('fac-discussion-box');
+  if (discEl) discEl.classList.remove('visible');
+
+  var rtEl = document.getElementById('fac-reveal-text');
+  if (rtEl) rtEl.textContent = scene.realCase;
+  var dtEl = document.getElementById('fac-discussion-text');
+  if (dtEl) dtEl.textContent = scene.discussion;
+
+  // Reset vote display
+  appState.voteCounts = { A:0, B:0, C:0, D:0 };
+  appState.offlineCounts = { A:0, B:0, C:0, D:0 };
+  appState.voteSeenMap = {};
+  updateVoteBars();
+  var letters = ['A','B','C','D'];
+  for (var j = 0; j < letters.length; j++) {
+    var te = document.getElementById('tally-' + letters[j]);
+    if (te) te.textContent = '0';
+  }
+
+  // Reset offline display state
+  var offlineBadge = document.getElementById('offline-badge');
+  var onlineBarsEl = document.getElementById('online-vote-bars');
+  var tallydivEl = document.getElementById('offline-tally');
+  if (offlineBadge) offlineBadge.classList.remove('visible');
+  if (onlineBarsEl) onlineBarsEl.style.display = '';
+  if (tallydivEl) tallydivEl.classList.remove('visible');
+
+  setPhase('lobby');
+}
+
+function setPhase(phase) {
+  appState.phase = phase;
+  renderFacControls();
+  if (appState.roomNode) {
+    appState.roomNode.put({ phase: phase, scene: appState.currentScene });
+  }
+}
+
+function renderFacControls() {
+  var container = document.getElementById('fac-controls');
+  if (!container) return;
+  var adv = ADVENTURES[appState.currentAdv];
+  if (!adv) return;
+  var isLastScene = appState.currentScene >= adv.scenes.length - 1;
+
+  container.innerHTML = '';
+
+  if (appState.phase === 'lobby') {
+    var btn = document.createElement('button');
+    btn.className = 'control-btn btn-open-voting';
+    btn.textContent = '\u25B6 Open Voting';
+    btn.onclick = function() { setPhase('voting'); };
+    container.appendChild(btn);
+  } else if (appState.phase === 'voting') {
+    var btn = document.createElement('button');
+    btn.className = 'control-btn btn-reveal';
+    btn.textContent = '\uD83D\uDD12 Reveal Results';
+    btn.onclick = revealResults;
+    container.appendChild(btn);
+  } else if (appState.phase === 'revealed') {
+    var btn = document.createElement('button');
+    btn.className = 'control-btn btn-discussion';
+    btn.textContent = '\uD83D\uDCAC Show Discussion';
+    btn.onclick = showDiscussion;
+    container.appendChild(btn);
+  } else if (appState.phase === 'discussion') {
+    var btn = document.createElement('button');
+    btn.className = 'control-btn btn-next';
+    btn.textContent = isLastScene ? '\u2192 Verdict' : '\u2192 Next Scene';
+    btn.onclick = advanceScene;
+    container.appendChild(btn);
+  }
+}
+
+function revealResults() {
+  var counts = appState.offlineMode ? appState.offlineCounts : appState.voteCounts;
+  var maxCount = -1;
+  var winner = 'A';
+  var letters = ['A','B','C','D'];
+  for (var i = 0; i < letters.length; i++) {
+    var l = letters[i];
+    if ((counts[l] || 0) > maxCount) {
+      maxCount = counts[l] || 0;
+      winner = l;
+    }
+  }
+  var adv = ADVENTURES[appState.currentAdv];
+  var scene = adv.scenes[appState.currentScene];
+  var winningOpt = null;
+  for (var j = 0; j < scene.options.length; j++) {
+    if (scene.options[j].letter === winner) { winningOpt = scene.options[j]; break; }
+  }
+  if (winningOpt) appState.totalScore += winningOpt.score;
+
+  // Highlight winning option and reveal scores on facilitator options list
+  var optEls = document.querySelectorAll('#fac-options .fac-option');
+  for (var k = 0; k < optEls.length; k++) {
+    var el = optEls[k];
+    if (el.getAttribute('data-letter') === winner) el.classList.add('winner');
+    else el.classList.add('dimmed');
+    // Show the hidden score now
+    var scoreSpan = el.querySelector('.opt-score');
+    if (scoreSpan) scoreSpan.style.display = 'inline';
+  }
+
+  var revEl = document.getElementById('fac-reveal-box');
+  if (revEl) revEl.classList.add('visible');
+
+  // Push winner + full vote counts to Gun so students can display them
+  if (appState.roomNode) {
+    appState.roomNode.put({
+      revealedWinner: winner,
+      revealedA: counts.A || 0,
+      revealedB: counts.B || 0,
+      revealedC: counts.C || 0,
+      revealedD: counts.D || 0
+    });
+  }
+
+  // Stop polling interval — voting is closed
+  if (appState.votesPollInterval) { clearInterval(appState.votesPollInterval); appState.votesPollInterval = null; }
+
+  setPhase('revealed');
+}
+
+function showDiscussion() {
+  var discEl = document.getElementById('fac-discussion-box');
+  if (discEl) discEl.classList.add('visible');
+  setPhase('discussion');
+}
+
+function advanceScene() {
+  var adv = ADVENTURES[appState.currentAdv];
+  if (appState.currentScene >= adv.scenes.length - 1) {
+    setPhase('ended');
+    showEnding();
+  } else {
+    appState.currentScene++;
+    // Re-listen for new scene
+    listenToVotes();
+    renderFacScene();
+    // Restart offline timer for new scene
+    appState.gunConnected = false;
+    startOfflineTimer();
+  }
+}
+
+function showEnding() {
+  var adv = ADVENTURES[appState.currentAdv];
+  var score = appState.totalScore;
+  var outcomes = adv.scoreOutcomes;
+  var verdictKey = score >= outcomes.cleared ? 'cleared' : score >= outcomes.warning ? 'warning' : 'sanctioned';
+  var verdict = VERDICTS[verdictKey];
+
+  var advTitleEl = document.getElementById('ending-adv-title');
+  if (advTitleEl) advTitleEl.textContent = adv.title + ' \u2014 ' + adv.role;
+
+  var stampEl = document.getElementById('ending-verdict-stamp');
+  if (stampEl) {
+    stampEl.textContent = verdict.label;
+    stampEl.className = 'verdict-stamp ' + verdict.cssClass;
+  }
+
+  var scoreEl = document.getElementById('ending-score');
+  if (scoreEl) scoreEl.textContent = 'Score: ' + score + ' points';
+
+  var outcomeEl = document.getElementById('ending-outcome');
+  if (outcomeEl) outcomeEl.textContent = verdict.text;
+
+  showScreen('screen-ending');
+}
+
+window.nextAdventure = function() {
+  var nextIdx = (appState.currentAdv + 1) % ADVENTURES.length;
+  startAdventure(nextIdx);
+};
+
+window.replayAdventure = function() {
+  startAdventure(appState.currentAdv);
+};
+
+window.endFacSession = function() {
+  if (appState.roomNode) {
+    try { appState.roomNode.put({ phase: 'ended' }); } catch(e) {}
+  }
+  showScreen('screen-home');
+};
+
+// ================================================================
+// STUDENT -- JOIN ROOM
+// ================================================================
+window.joinRoom = function() {
+  var input = document.getElementById('room-code-input');
+  var errEl = document.getElementById('join-error');
+  if (!input) return;
+  var code = input.value.trim().toUpperCase();
+
+  if (code.length !== 6) {
+    if (errEl) errEl.textContent = 'Please enter a 6-character room code.';
+    return;
+  }
+  if (errEl) errEl.textContent = '';
+
+  appState.studentRoom = code;
+  initGun();
+
+  var lobbyCode = document.getElementById('stu-lobby-code');
+  var lobbyAdv = document.getElementById('stu-lobby-adv');
+  if (lobbyCode) lobbyCode.textContent = 'Connected to: ' + code;
+  if (lobbyAdv) lobbyAdv.textContent = 'Connecting\u2026';
+  showScreen('screen-stu-lobby');
+
+  if (!appState.gun) {
+    if (lobbyAdv) lobbyAdv.textContent = 'Offline \u2014 ask facilitator for instructions';
+    return;
+  }
+
+  var roomPath = 'ai-tribunal-v3/rooms/' + code;
+  appState.roomNode = appState.gun.get(roomPath);
+  appState.votesNode = appState.roomNode.get('votes');
+
+  appState.roomNode.on(function(data) {
+    if (!data) return;
+    var advIdx = data.adventure;
+    var scene = typeof data.scene === 'number' ? data.scene : 0;
+    var phase = data.phase || 'lobby';
+
+    appState.studentAdv = advIdx;
+    appState.studentScene = scene;
+    appState.studentPhase = phase;
+
+    if (advIdx !== undefined && advIdx !== null && ADVENTURES[advIdx]) {
+      var advLbl = document.getElementById('stu-lobby-adv');
+      if (advLbl) advLbl.textContent = ADVENTURES[advIdx].title;
+    }
+
+    // Carry revealed vote data so student result screen can display it
+    var revealData = null;
+    if ((phase === 'revealed' || phase === 'discussion') && data.revealedWinner) {
+      revealData = {
+        winner: data.revealedWinner,
+        counts: { A: data.revealedA||0, B: data.revealedB||0, C: data.revealedC||0, D: data.revealedD||0 }
+      };
+    }
+
+    handleStudentPhaseChange(phase, advIdx, scene, revealData);
+  });
+};
+
+function handleStudentPhaseChange(phase, advIdx, sceneIdx, revealData) {
+  if (phase === 'lobby') {
+    var activeScreen = document.querySelector('.screen.active');
+    var activeId = activeScreen ? activeScreen.id : '';
+    if (activeId !== 'screen-stu-lobby') showScreen('screen-stu-lobby');
+    return;
+  }
+
+  if (phase === 'ended') {
+    showScreen('screen-stu-lobby');
+    var la = document.getElementById('stu-lobby-adv');
+    if (la) la.textContent = 'Session ended. Thank you!';
+    return;
+  }
+
+  if (advIdx === undefined || advIdx === null || !ADVENTURES[advIdx]) return;
+  var adv = ADVENTURES[advIdx];
+  if (sceneIdx === undefined || sceneIdx === null || !adv.scenes[sceneIdx]) return;
+  var scene = adv.scenes[sceneIdx];
+  var sceneKey = 'adv' + advIdx + '_s' + sceneIdx;
+
+  if (phase === 'voting') {
+    var studentId = getStudentId();
+    appState.votesNode.get(studentId).once(function(vdata) {
+      if (vdata && vdata.sceneKey === sceneKey && vdata.choice) {
+        appState.studentChoice = vdata.choice;
+        renderStudentVoted(vdata.choice, scene.options);
+      } else {
+        renderStudentVote(adv, scene, sceneIdx, sceneKey);
+      }
+    });
+  } else if (phase === 'revealed' || phase === 'discussion') {
+    renderStudentResult(adv, scene, sceneKey, phase, revealData);
+  }
+}
+
+function renderStudentVote(adv, scene, sceneIdx, sceneKey) {
+  var sceneCount = adv.scenes.length;
+  var sceneNum = sceneIdx + 1;
+  var pct = Math.round(sceneNum / sceneCount * 100);
+
+  var pb = document.getElementById('stu-progress-bar');
+  if (pb) pb.style.width = pct + '%';
+
+  var slEl = document.getElementById('stu-scene-label');
+  if (slEl) slEl.textContent = 'Scene ' + sceneNum + ' of ' + sceneCount + ' \u00B7 ' + adv.title;
+
+  var stEl = document.getElementById('stu-scene-title');
+  if (stEl) stEl.textContent = '\u201C' + scene.title + '\u201D';
+
+  var snEl = document.getElementById('stu-scene-narrative');
+  if (snEl) snEl.textContent = scene.narrative;
+
+  var sqEl = document.getElementById('stu-scene-question');
+  if (sqEl) sqEl.textContent = scene.question;
+
+  var btnsEl = document.getElementById('stu-vote-buttons');
+  if (btnsEl) {
+    btnsEl.innerHTML = '';
+    for (var i = 0; i < scene.options.length; i++) {
+      (function(opt) {
+        var btn = document.createElement('button');
+        btn.className = 'vote-btn';
+        btn.setAttribute('data-choice', opt.letter);
+        btn.innerHTML = '<div class="vote-letter">' + opt.letter + '</div><div>' + opt.text + '</div>';
+        btn.onclick = function() { castVote(opt.letter, sceneKey, scene.options); };
+        btnsEl.appendChild(btn);
+      })(scene.options[i]);
+    }
+  }
+
+  showScreen('screen-stu-vote');
+}
+
+function castVote(choice, sceneKey, options) {
+  var studentId = getStudentId();
+  appState.studentChoice = choice;
+
+  // Disable all buttons and highlight chosen
+  var btns = document.querySelectorAll('#stu-vote-buttons .vote-btn');
+  for (var i = 0; i < btns.length; i++) {
+    btns[i].disabled = true;
+    if (btns[i].getAttribute('data-choice') === choice) {
+      btns[i].classList.add('selected');
+    }
+  }
+
+  // Store in Gun
+  if (appState.votesNode) {
+    appState.votesNode.get(studentId).put({ sceneKey: sceneKey, choice: choice });
+  }
+
+  renderStudentVoted(choice, options);
+}
+
+function renderStudentVoted(choice, options) {
+  var choiceEl = document.getElementById('stu-voted-choice');
+  if (choiceEl) {
+    var optText = '';
+    if (options) {
+      for (var i = 0; i < options.length; i++) {
+        if (options[i].letter === choice) { optText = options[i].text; break; }
+      }
+    }
+    var display = 'Your choice: ' + choice;
+    if (optText) display += ' \u2014 ' + (optText.length > 70 ? optText.substr(0, 70) + '\u2026' : optText);
+    choiceEl.textContent = display;
+  }
+  showScreen('screen-stu-voted');
+}
+
+function renderStudentResult(adv, scene, sceneKey, phase, revealData) {
+  var counts = (revealData && revealData.counts) ? revealData.counts : { A:0, B:0, C:0, D:0 };
+  var winner = (revealData && revealData.winner) ? revealData.winner : null;
+  var myChoice = appState.studentChoice || null;
+
+  var total = (counts.A||0) + (counts.B||0) + (counts.C||0) + (counts.D||0);
+  var letters = ['A','B','C','D'];
+
+  // Build winner banner
+  var winnerEl = document.getElementById('stu-result-winner');
+  if (winnerEl) {
+    if (winner) {
+      var winOpt = null;
+      for (var j = 0; j < scene.options.length; j++) {
+        if (scene.options[j].letter === winner) { winOpt = scene.options[j]; break; }
+      }
+      var matched = myChoice === winner;
+      winnerEl.innerHTML =
+        '<div style="font-size:0.72rem;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:6px;">Class Majority</div>' +
+        '<div style="display:flex;align-items:center;gap:10px;background:rgba(79,247,162,0.08);border:1px solid var(--success);border-radius:8px;padding:12px 16px;">' +
+          '<div style="font-size:1.6rem;font-weight:900;color:var(--success);min-width:28px;">' + winner + '</div>' +
+          '<div style="font-size:0.9rem;line-height:1.5;">' + (winOpt ? winOpt.text : '') + '</div>' +
+        '</div>' +
+        (matched
+          ? '<div style="text-align:center;margin-top:8px;font-size:0.8rem;color:var(--success);">✓ You voted with the majority</div>'
+          : (myChoice ? '<div style="text-align:center;margin-top:8px;font-size:0.8rem;color:var(--muted);">You voted ' + myChoice + ' — the class chose ' + winner + '</div>' : ''));
+    } else {
+      winnerEl.innerHTML = '<div style="color:var(--muted);text-align:center;padding:12px;">Tallying votes&hellip;</div>';
+    }
+  }
+
+  // Build vote bars (no scores shown — just letter + text + bar)
+  var barsEl = document.getElementById('stu-vote-bars');
+  if (barsEl) {
+    barsEl.innerHTML = '';
+    for (var i = 0; i < letters.length; i++) {
+      var l = letters[i];
+      var count = counts[l] || 0;
+      var pct = total > 0 ? Math.round(count / total * 100) : 0;
+      var isWinner = l === winner;
+      var isMine = l === myChoice;
+      var opt = null;
+      for (var oi = 0; oi < scene.options.length; oi++) { if (scene.options[oi].letter === l) { opt = scene.options[oi]; break; } }
+
+      var row = document.createElement('div');
+      row.style.cssText = 'margin-bottom:10px;padding:8px 10px;border-radius:6px;border:1px solid ' + (isWinner ? 'var(--success)' : 'var(--border)') + ';background:' + (isWinner ? 'rgba(79,247,162,0.05)' : 'var(--card)') + ';';
+
+      var topLine = document.createElement('div');
+      topLine.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;font-size:0.8rem;';
+      topLine.innerHTML =
+        '<span style="color:' + (isWinner ? 'var(--success)' : (isMine ? 'var(--accent)' : 'var(--muted)')) + ';font-weight:' + (isWinner || isMine ? '700' : '400') + ';">' +
+          l + (isMine ? ' ← your vote' : '') + (isWinner ? ' ✓' : '') +
+        '</span>' +
+        '<span style="color:var(--text);">' + pct + '%</span>';
+
+      var track = document.createElement('div');
+      track.style.cssText = 'background:var(--border);border-radius:3px;height:8px;overflow:hidden;';
+      var fill = document.createElement('div');
+      fill.style.cssText = 'height:100%;border-radius:3px;transition:width 0.6s;width:' + pct + '%;background:' + (isWinner ? 'var(--success)' : (isMine ? 'var(--accent)' : 'var(--muted)')) + ';';
+      track.appendChild(fill);
+
+      row.appendChild(topLine);
+      row.appendChild(track);
+      barsEl.appendChild(row);
+    }
+  }
+
+  // Real case + discussion
+  var revTextEl = document.getElementById('stu-reveal-text');
+  if (revTextEl) revTextEl.textContent = scene.realCase;
+
+  var discBoxEl = document.getElementById('stu-discussion-box');
+  var discTextEl = document.getElementById('stu-discussion-text');
+  if (discTextEl) discTextEl.textContent = scene.discussion;
+  if (discBoxEl) discBoxEl.style.display = phase === 'discussion' ? '' : 'none';
+
+  showScreen('screen-stu-result');
+}
+
+window.leaveRoom = function() {
+  if (appState.roomNode && appState.roomNode.off) {
+    try { appState.roomNode.off(); } catch(e) {}
+  }
+  appState.studentRoom = null;
+  appState.studentAdv = null;
+  appState.studentScene = null;
+  appState.studentPhase = null;
+  appState.studentChoice = null;
+  appState.roomNode = null;
+  appState.votesNode = null;
+  showScreen('screen-home');
+};
+
+// ================================================================
+// DEBRIEF
+// ================================================================
+function buildDebrief() {
+  var container = document.getElementById('debrief-questions');
+  if (!container) return;
+  container.innerHTML = '';
+
+  for (var qi = 0; qi < DEBRIEF_QUESTIONS.length; qi++) {
+    (function(q, qIndex) {
+      var qDiv = document.createElement('div');
+      qDiv.className = 'debrief-q';
+
+      var qNum = document.createElement('div');
+      qNum.className = 'debrief-q-num';
+      qNum.textContent = 'Question ' + (qIndex + 1) + ' of ' + DEBRIEF_QUESTIONS.length;
+      qDiv.appendChild(qNum);
+
+      var qText = document.createElement('div');
+      qText.className = 'debrief-q-text';
+      qText.textContent = q.text;
+      qDiv.appendChild(qText);
+
+      var optsDiv = document.createElement('div');
+      optsDiv.className = 'debrief-opts';
+
+      var votes = {};
+      for (var k = 0; k < q.options.length; k++) { votes[q.options[k]] = 0; }
+      var voted = false;
+
+      var barsDiv = document.createElement('div');
+      barsDiv.className = 'debrief-bars';
+
+      for (var oi = 0; oi < q.options.length; oi++) {
+        (function(opt) {
+          var btn = document.createElement('button');
+          btn.className = 'debrief-opt-btn';
+          btn.textContent = opt;
+          btn.onclick = function() {
+            if (voted) return;
+            voted = true;
+            votes[opt] = (votes[opt] || 0) + 1;
+            btn.classList.add('voted');
+            var allBtns = optsDiv.querySelectorAll('.debrief-opt-btn');
+            for (var b = 0; b < allBtns.length; b++) allBtns[b].disabled = true;
+            barsDiv.classList.add('visible');
+            renderDebriefBars(barsDiv, q.options, votes);
+          };
+          optsDiv.appendChild(btn);
+        })(q.options[oi]);
+      }
+
+      qDiv.appendChild(optsDiv);
+      qDiv.appendChild(barsDiv);
+
+      var debateBtn = document.createElement('button');
+      debateBtn.className = 'debate-btn';
+      debateBtn.textContent = '\uD83D\uDDE3 Start Debate';
+      (function(dbtn) {
+        dbtn.onclick = function() {
+          dbtn.textContent = '\uD83D\uDDE3 Debate Started \u2014 Discuss!';
+          dbtn.disabled = true;
+        };
+      })(debateBtn);
+      qDiv.appendChild(debateBtn);
+
+      container.appendChild(qDiv);
+    })(DEBRIEF_QUESTIONS[qi], qi);
+  }
+}
+
+function renderDebriefBars(container, options, votes) {
+  container.innerHTML = '';
+  var total = 0;
+  for (var i = 0; i < options.length; i++) total += (votes[options[i]] || 0);
+
+  for (var j = 0; j < options.length; j++) {
+    var opt = options[j];
+    var count = votes[opt] || 0;
+    var pct = total > 0 ? Math.round(count / total * 100) : 0;
+    var label = opt.length > 22 ? opt.substr(0, 22) + '\u2026' : opt;
+    var row = document.createElement('div');
+    row.className = 'd-bar-row';
+    row.innerHTML = '<div class="d-bar-header"><span>' + label + '</span><span>' + count + ' (' + pct + '%)</span></div>' +
+      '<div class="d-bar-track"><div class="d-bar-fill" style="width:' + pct + '%"></div></div>';
+    container.appendChild(row);
+  }
+}
+
+// ================================================================
+// INIT
+// ================================================================
+document.addEventListener('DOMContentLoaded', function() {
+  showScreen('screen-home');
+  initGun();
+});
+
+})(); // end IIFE
+</script>
+</body>
+</html>
