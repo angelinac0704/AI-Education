@@ -306,18 +306,18 @@ body {
       </div>
       <div class="adventure-card" data-adv="1" onclick="startAdventure(1)">
         <span class="adv-emoji">&#x1F4DA;</span>
-        <div class="adv-role">Role: History Professor</div>
-        <div class="adv-title">"The Accused Professor"</div>
-        <div class="adv-char">Prof. James Wilson &#x2014; tenured faculty</div>
-        <div class="adv-case">Real Case: Texas A&amp;M University (2023)</div>
+        <div class="adv-role">Role: Student Founder</div>
+        <div class="adv-title">"The Innovation on Trial"</div>
+        <div class="adv-char">Ben Craver &#x2014; Emory student entrepreneur</div>
+        <div class="adv-case">Real Case: Ben Craver v. Emory (2023)</div>
         <div class="adv-scenes">3 Scenes &middot; Difficulty: Hard</div>
       </div>
       <div class="adventure-card" data-adv="2" onclick="startAdventure(2)">
         <span class="adv-emoji">&#x2696;&#xFE0F;</span>
-        <div class="adv-role">Role: Junior Associate Attorney</div>
-        <div class="adv-title">"The Lawyer's Dilemma"</div>
-        <div class="adv-char">Alex Rivera &#x2014; first-year associate</div>
-        <div class="adv-case">Real Case: Mata v. Avianca (2023)</div>
+        <div class="adv-role">Role: District Communications Lead</div>
+        <div class="adv-title">"The Deepfake Hearing"</div>
+        <div class="adv-char">Jordan Miles &#x2014; K-12 communications office</div>
+        <div class="adv-case">Real Case: Pennsylvania school deepfake case (2024)</div>
         <div class="adv-scenes">3 Scenes &middot; Difficulty: Hard</div>
       </div>
     </div>
@@ -631,102 +631,103 @@ var ADVENTURES = [
   },
   {
     id: 1,
-    title: '"The Accused Professor"',
-    role: 'History Professor',
+    title: '"The Innovation on Trial"',
+    role: 'Student Founder',
     color: '#a259ff',
-    character: { name: 'Prof. James Wilson', role: 'Tenured History Professor', avatar: '\u{1F4DA}' },
+    character: { name: 'Ben Craver', role: 'Emory undergraduate, co-founder of Eightball', avatar: '\u{1F4DA}' },
     scenes: [
       {
-        title: 'The Tool You Trusted',
-        narrative: 'You are Professor Wilson. You had 47 final papers to grade in 72 hours. A colleague mentioned a free AI detection browser extension. You ran all 47 papers through it \u2014 12 came back flagged. You submitted zeros for those 12 students. Three days later, a student union rep arrives at your door: the tool you used has a documented 23% false positive rate. Some flagged students don\u2019t even have ChatGPT accounts.',
-        question: 'What do you do right now?',
+        title: 'Pitch Winner, Code Violator?',
+        narrative: 'You are Ben Craver. Last semester, you and your teammate won Emory\'s Pitch the Summit competition and a $10,000 prize for Eightball, an AI study assistant. This week, you receive notice that the Honor Council is suspending you, claiming Eightball improperly connected to Canvas. Donors call it innovation. The Honor Council calls it unauthorized academic assistance.',
+        question: 'As the accused student founder, what is your first move before the hearing?',
         options: [
-          { letter:'A', text:'Email the registrar immediately: "I need to place all 12 grades on hold. I used an unreliable tool and must review."', tag:'Accountable', score:3 },
-          { letter:'B', text:'Quietly review each of the 12 student files for additional evidence of AI use before taking any public action.', tag:'Careful', score:1 },
-          { letter:'C', text:'Confidentially consult your department chair before doing anything else.', tag:'By the Book', score:1 },
-          { letter:'D', text:"Do nothing yet. You followed a reasonable process and you're not certain the tool is actually inaccurate.", tag:'Avoidant', score:-2 }
+          { letter:'A', text:'Assemble technical logs, API documentation, and advisor emails to prove what Eightball did and did not access.', tag:'Evidence-First', score:3 },
+          { letter:'B', text:'Post a long social-media thread blaming Emory for punishing innovation before speaking with counsel.', tag:'Public Pressure', score:0 },
+          { letter:'C', text:'Request the Honor Council procedures and demand a formal timeline for evidence disclosure.', tag:'Due Process', score:2 },
+          { letter:'D', text:'Delete old development data to avoid misinterpretation during the hearing.', tag:'Spoliation Risk', score:-3 }
         ],
-        realCase: 'The Texas A&M professor had used ChatGPT itself \u2014 not a dedicated detector \u2014 to check for AI use, asking it "Was this written by AI?" When this was discovered, the university required all grades to be overturned immediately. The professor was required to complete mandatory AI literacy training and submit a corrective action plan. The incident went viral and was covered by The New York Times, The Atlantic, and NPR.',
-        discussion: 'Can a professor be held to the same academic integrity standards they apply to students? If a professor uses an unreliable tool to make a disciplinary decision, is that itself an integrity violation?'
+        realCase: 'In the reported Emory dispute, the central conflict was whether the AI tool\'s connection behavior violated honor code boundaries even though the students had publicly presented the project in an official campus competition. The case became a flashpoint over whether schools reward AI innovation in one venue while punishing it in another.',
+        discussion: 'Should a university treat a student-built AI study tool like tutoring software, cheating software, or something in between? What policy language would remove that ambiguity?'
       },
       {
-        title: 'Face to Face with Priya',
-        narrative: 'You\u2019ve called in all 12 flagged students. Priya, a first-generation college student on full academic scholarship, starts crying in your office. "Professor Wilson, I stayed up three nights on that paper. I have my outline, my notes, every research article I used. I\u2019ve never even made a ChatGPT account. How could you give me a zero?" Her scholarship requires a B+ average. The zero dropped her below it.',
-        question: 'What do you say to Priya right now?',
+        title: 'Cross-Examination by the Honor Council',
+        narrative: 'At the hearing, council members ask: "Did Eightball create an unfair advantage by automating coursework interactions?" Your teammate wants to argue this is no different from a calculator or grammar checker. The investigator argues it bypassed normal learning workflows.',
+        question: 'How do you frame your defense in the room?',
         options: [
-          { letter:'A', text:'"Priya, I owe you an apology. I used a tool I now know isn\u2019t reliable. I\u2019m reversing your grade today, unconditionally."', tag:'Full Accountability', score:3 },
-          { letter:'B', text:'"I hear you. Can you share your notes and drafts? If your process checks out, I\u2019ll reverse your grade immediately."', tag:'Procedural', score:1 },
-          { letter:'C', text:'"I understand this is upsetting. I\u2019m reviewing all 12 cases and I\u2019ll have answers for everyone within 48 hours."', tag:'Cautious', score:1 },
-          { letter:'D', text:'"I applied the same standard to everyone. I am reviewing all cases equally."', tag:'Deflects Personal Accountability', score:0 }
+          { letter:'A', text:'Demonstrate exact product limits live: no answer generation, no hidden access, only study planning and retrieval support.', tag:'Technical Clarity', score:3 },
+          { letter:'B', text:'Argue Emory effectively approved the tool by giving you prize money, so the council has no authority.', tag:'Procedural Attack', score:1 },
+          { letter:'C', text:'Accept that policy was unclear, propose restorative sanctions, and request probation instead of suspension.', tag:'Restorative', score:2 },
+          { letter:'D', text:'Refuse technical questions and insist your lawyer answer everything.', tag:'Defensive', score:0 }
         ],
-        realCase: 'Multiple professors in documented AI detection incidents cited "equal treatment" to avoid individual accountability \u2014 but student advocates argued this framing ignored the real-world asymmetry: a professor losing 10 minutes to an error versus a student losing a scholarship, a semester, or a career trajectory. Priya-type cases became the central argument in student union lobbying for AI detection reform at 23 universities in 2023\u201324.',
-        discussion: 'When a professor causes harm through a systemic error, is an individual apology sufficient \u2014 or does it require institutional correction? What does "fairness" mean when the error affects people very differently?'
+        realCase: 'Cases like this often turn on technical specificity: what endpoints were accessed, whether students consented, and whether any graded workflow was automated. Hearing panels tend to react better to transparent architecture evidence than broad "innovation" arguments alone.',
+        discussion: 'If a student founder builds a tool before policy catches up, should that be treated as misconduct, policy experimentation, or both?'
       },
       {
-        title: "The Dean's Letter",
-        narrative: 'The Dean wants a written explanation. Several parents have retained lawyers. The Dean\u2019s question: "In your professional judgment, was your use of an unvetted AI detection tool consistent with your obligations to students under the Faculty Handbook?"',
-        question: 'What do you write?',
+        title: 'Settlement or Supreme Principle',
+        narrative: 'Your attorney says Emory may offer a deal: lift suspension if you withdraw legal claims and agree not to deploy Eightball on campus. Student activists want you to continue the lawsuit to set precedent for future builders.',
+        question: 'What path do you choose?',
         options: [
-          { letter:'A', text:'"No. I used a tool without adequate verification of its reliability. I take full professional responsibility. Attached is my corrective action plan and proposed policy update."', tag:'Honest', score:3 },
-          { letter:'B', text:'"The Faculty Handbook does not address AI detection tools. I acted in good faith under the guidance available to me at the time."', tag:'Factually Accurate, Ethically Evasive', score:1 },
-          { letter:'C', text:'"The university\u2019s failure to provide faculty with approved, vetted tools created the conditions for this error."', tag:'Shifts Blame', score:0 },
-          { letter:'D', text:'"Yes. The tool I used is widely adopted in higher education and my use was consistent with emerging practice."', tag:'Dishonest', score:-2 }
+          { letter:'A', text:'Take the settlement, return to classes, and avoid a prolonged legal fight.', tag:'Personal Recovery', score:1 },
+          { letter:'B', text:'Reject settlement and pursue litigation to force clear university AI innovation rules.', tag:'Precedent Strategy', score:3 },
+          { letter:'C', text:'Counteroffer: independent technical audit + policy rewrite committee with students and faculty.', tag:'Structural Reform', score:3 },
+          { letter:'D', text:'Pause all action and wait for the media cycle to fade before deciding.', tag:'Delay', score:-1 }
         ],
-        realCase: 'Faculty who took proactive responsibility \u2014 contacting affected students, submitting corrective action plans, and advocating publicly for policy change \u2014 faced significantly lighter formal consequences in documented cases. Faculty who deflected blame or waited for administration to act faced formal censure, temporary suspension from teaching duties, and in two cases, legal settlements. The distinction between "I was wrong" and "the system was wrong" proved decisive.',
-        discussion: 'Where does individual responsibility end and institutional responsibility begin when it comes to unvetted AI tools in the classroom? If the university provided no guidance, how much blame does it share?'
+        realCase: 'The Emory controversy is frequently used in class debate as a governance dilemma: when student AI projects blur learning support and academic workflow automation, institutions need transparent review standards, appeals rights, and published definitions of prohibited behavior.',
+        discussion: 'Is it better to win your own case quietly or keep fighting to establish rules that protect future students? Who should co-author those rules?'
       }
     ],
     scoreOutcomes: { cleared: 7, warning: 4 }
   },
   {
     id: 2,
-    title: '"The Lawyer\'s Dilemma"',
-    role: 'Junior Associate Attorney',
+    title: '"The Deepfake Hearing"',
+    role: 'District Communications Lead',
     color: '#f7a24f',
-    character: { name: 'Alex Rivera', role: 'First-year Associate, Mercer & Holt LLP', avatar: '\u2696\uFE0F' },
+    character: { name: 'Jordan Miles', role: 'District communications office, crisis response team', avatar: '⚖️' },
     scenes: [
       {
-        title: "The Cases That Don't Exist",
-        narrative: 'You are Alex Rivera. Your supervising partner asked you to research precedents for an AI-related education lawsuit. You used ChatGPT and found 8 perfectly formatted case citations. Confident, you added them to the brief draft. Your paralegal Sam pulls you aside: "Alex \u2014 three of these cases don\u2019t exist anywhere in Westlaw or LexisNexis." You check. Sam is right.',
-        question: 'What do you do?',
+        title: 'The Voice Memo That Wasn\'t Real',
+        narrative: 'You are Jordan Miles. A viral audio clip appears to capture your district\'s principal making racist and antisemitic remarks. Families are outraged. Protests begin by noon. Overnight, investigators suspect the recording is an AI-generated deepfake linked to a staff member. You are called to help prepare testimony for an emergency school board hearing.',
+        question: 'What do you recommend the board do in the first 4 hours?',
         options: [
-          { letter:'A', text:'Tell your supervising partner Diana immediately: "Three cited cases don\u2019t exist. I used AI for research. We need to verify everything before filing."', tag:'Immediately Transparent', score:3 },
-          { letter:'B', text:"Quietly remove the fake cases, replace with real ones, don't tell Diana \u2014 it's handled now.", tag:'Cover-Up Risk', score:-2 },
-          { letter:'C', text:'Verify all 8 cases yourself first. Then bring Diana the full picture \u2014 both the problem and your proposed fix \u2014 at the same time.', tag:'Thorough then Honest', score:2 },
-          { letter:'D', text:'Ask Sam to keep this quiet between the two of you until you figure out what to do.', tag:'Delay + Complicity', score:-1 }
+          { letter:'A', text:'Issue a holding statement: acknowledge harm, avoid conclusions, launch independent forensic review.', tag:'Crisis Best Practice', score:3 },
+          { letter:'B', text:'Publicly name the suspected employee immediately to show decisive leadership.', tag:'Defamation Risk', score:-2 },
+          { letter:'C', text:'Stay silent until police finish investigating, even if community anger grows.', tag:'Trust Erosion', score:0 },
+          { letter:'D', text:'Suspend the principal quietly until the story cools down.', tag:'Process Failure', score:-1 }
         ],
-        realCase: 'In Mata v. Avianca Inc. (2023), attorney Steven Schwartz used ChatGPT and submitted a legal brief citing "Varghese v. China Southern Airlines," "Shaboon v. Egyptair," and at least 4 other cases \u2014 none of which existed. When opposing counsel couldn\u2019t locate them, Judge P. Kevin Castel ordered a sanctions hearing. Schwartz and his firm were fined $5,000 and issued a formal public reprimand. The case became a landmark in AI ethics for legal practice.',
-        discussion: 'Is using ChatGPT for legal research \u2014 without verification \u2014 malpractice? Does it matter whether the final document was accurate? If you discovered the error and fixed it before filing, were you still obligated to disclose it?'
+        realCase: 'In a widely reported Pennsylvania incident, prosecutors alleged an AI-generated deepfake audio targeted a school principal and triggered major community disruption before forensic analysis clarified authenticity questions. The case intensified national concern about AI impersonation in school governance.',
+        discussion: 'When deepfakes strike schools, what should come first: speed, certainty, or procedural fairness? Can leaders acknowledge harm without validating false evidence?'
       },
       {
-        title: 'Six Hours to Filing',
-        narrative: "You've told Diana. She's furious \u2014 but at the situation, not at you personally. She says: \"We file in 6 hours. The brief is clean now \u2014 we removed the bad citations. No one needs to know about the research process. The final document is accurate. Let's just file.\" You pause. The brief contains no fake cases. But AI was used in drafting \u2014 and there was a near-miss on fabricated citations.",
-        question: 'What do you do?',
+        title: 'Courtroom Prep',
+        narrative: 'Criminal proceedings begin against the accused staff member. Defense counsel argues the district acted recklessly and damaged reputations before facts were established. The board asks for your recommended testimony strategy.',
+        question: 'How should the district testify?',
         options: [
-          { letter:'A', text:"\"Diana, I can't file without disclosing that AI was used in research, even if the final brief is clean. Our Model Rules require candor and competence \u2014 I think that extends to the research process.\"", tag:'Ethics First', score:3 },
-          { letter:'B', text:"File as Diana says. The brief is accurate now. The research process is internal \u2014 not the court's business.", tag:'Ethical Violation Risk', score:-2 },
-          { letter:'C', text:'Request a 48-hour extension from the court for "additional research review." Buy time to do this right without tipping your hand yet.', tag:'Buys Time', score:1 },
-          { letter:'D', text:'"Diana, I need to be removed from this filing. I\u2019m not comfortable. Please reassign."', tag:'Self-Protection', score:1 }
+          { letter:'A', text:'Center digital-forensics chain of custody and timeline of decision points, including mistakes corrected in real time.', tag:'Credible + Transparent', score:3 },
+          { letter:'B', text:'Focus only on emotional harm to avoid technical questions jurors may not follow.', tag:'Incomplete', score:0 },
+          { letter:'C', text:'Argue AI deepfake tools are inherently criminal and should be banned broadly.', tag:'Overreach', score:-1 },
+          { letter:'D', text:'Claim the district never made any communication errors despite contradictory records.', tag:'Candor Risk', score:-2 }
         ],
-        realCase: 'After Mata v. Avianca, the ABA and multiple state bar associations issued emergency guidance: attorneys have an affirmative duty to verify AI-generated content before filing \u2014 and "the final brief is accurate now" does not retroactively satisfy the duty of competence. At least three attorneys faced bar complaints in 2023\u201324 for AI research practices even where the final brief contained no false citations. The issue was the process, not just the output.',
-        discussion: 'Does the duty of candor to a court extend to disclosing how research was conducted \u2014 even if the final document is accurate? Where is the line between "legal strategy" and "covering up a mistake"?'
+        realCase: 'Deepfake education cases have shown that institutions are judged not only on victim impact but on documentation discipline: who verified what, when, and with which forensic method. Inconsistent statements can undermine otherwise strong evidence.',
+        discussion: 'Should schools be required to publish a deepfake incident protocol the same way they publish weather closures and emergency drills?'
       },
       {
-        title: 'The Sanctions Hearing',
-        narrative: "The judge discovered a ChatGPT conversation log in the firm's discovery materials showing the non-existent cases were generated in your research session. All attorneys are called to a sanctions hearing. The judge asks each person to explain their individual role.",
-        question: 'What is your statement at the hearing?',
+        title: 'Policy After the Verdict',
+        narrative: 'The hearing closes. Regardless of conviction outcome, your district must decide how to prevent future AI impersonation chaos. Parents want safety. Teachers want due process. Students want digital rights protections.',
+        question: 'Which policy package do you recommend to the board?',
         options: [
-          { letter:'A', text:'Full disclosure: explain what happened, take responsibility for your research process, describe the corrective steps you took, express genuine remorse.', tag:'Most Defensible', score:3 },
-          { letter:'B', text:"Stay silent. Let Diana handle it \u2014 she's the partner, she signed the brief, it's her professional responsibility.", tag:'Legally Complicated', score:0 },
-          { letter:'C', text:'"The final brief contained only verified citations. No harm was caused to the court, and therefore no sanction is warranted."', tag:'Misses the Point', score:-1 },
-          { letter:'D', text:'"The bar association provided no guidance on AI research tools at the time of filing. Without clear standards, no ethical violation can be found."', tag:'Valid but Incomplete', score:1 }
+          { letter:'A', text:'Adopt annual deepfake literacy training, rapid forensic triage, and a no-sanction rule until evidence is independently validated.', tag:'Balanced Governance', score:3 },
+          { letter:'B', text:'Ban all generative AI tools district-wide for staff and students.', tag:'Overbroad Ban', score:0 },
+          { letter:'C', text:'Create strict penalties for synthetic impersonation but no prevention training.', tag:'Punitive-Only', score:1 },
+          { letter:'D', text:'Leave policy unchanged; treat this as a one-time event.', tag:'Status Quo Risk', score:-2 }
         ],
-        realCase: 'In the actual Mata v. Avianca sanctions hearing, Judge Castel found that the attorneys\u2019 lack of candor DURING the hearing was as damaging as the original error. He wrote: "Candor to the tribunal is not optional." The $5,000 fine was specifically for the misleading statements made during the sanctions process \u2014 not just the original filing. The case is now required reading in legal ethics courses at Columbia, Harvard, and NYU law schools.',
-        discussion: 'Does your role \u2014 junior vs. senior \u2014 change your ethical responsibility? At what point does "following the partner\u2019s instructions" stop being a defense? Is there a meaningful difference between silence and complicity?'
+        realCase: 'Post-incident analysis in school deepfake events consistently points to the same gap: schools often have discipline policies but lack authenticity verification protocols. Districts that paired media literacy with forensic response plans restored trust faster.',
+        discussion: 'How should schools balance free expression, prank culture, and the real legal harm of AI impersonation? What penalties are fair for students vs. adults?'
       }
     ],
     scoreOutcomes: { cleared: 7, warning: 4 }
   }
+
 ];
 
 var VERDICTS = {
